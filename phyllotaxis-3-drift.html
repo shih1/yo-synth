@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Phyllotaxis v3 — Divergence Drift & Pollen Storm (High Entropy)</title>
+<style>
+  :root {
+    --bg: #04010a;
+    --panel: rgba(18, 8, 28, 0.86);
+    --border: rgba(255, 148, 210, 0.3);
+    --magenta: #ff77c8;
+    --amber: #ffb84d;
+    --cyan: #5ce1e6;
+    --text: #fff2fb;
+    --muted: #b88ead;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; color: var(--text); }
+  canvas#ptCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+  .hud-top {
+    position: fixed; top: 14px; left: 16px; right: 16px; z-index: 20;
+    display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
+  }
+  .title-card {
+    pointer-events: auto;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(12px); border-radius: 12px; padding: 10px 14px;
+    display: flex; flex-direction: column; gap: 4px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.65);
+  }
+  .title-row { display: flex; align-items: center; gap: 8px; }
+  .pill {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    padding: 2px 8px; border-radius: 999px;
+    background: rgba(255, 119, 200, 0.18); color: var(--magenta); border: 1px solid rgba(255, 119, 200, 0.45);
+  }
+  .title-card h1 { font-size: 14px; font-weight: 700; color: #fff; }
+  .title-card p { font-size: 11px; color: var(--muted); }
+  .status-line { font-size: 11px; color: var(--amber); font-family: ui-monospace, SFMono-Regular, monospace; margin-top: 2px; }
+
+  .settings-wrap { pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .toggle-btn {
+    background: var(--panel); border: 1px solid var(--border); color: var(--magenta);
+    padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    cursor: pointer; backdrop-filter: blur(10px);
+  }
+  .settings-panel {
+    width: 320px; max-height: calc(100vh - 90px); overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(12px); border-radius: 12px; padding: 14px;
+    display: flex; flex-direction: column; gap: 11px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.65);
+  }
+  .settings-panel.collapsed { display: none; }
+  .sec-title {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--magenta); border-bottom: 1px solid rgba(255, 119, 200, 0.2); padding-bottom: 4px;
+  }
+  .ctrl { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--text); }
+  .ctrl-val { color: var(--amber); font-family: ui-monospace, monospace; }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 4px;
+    background: rgba(255, 119, 200, 0.22); border-radius: 2px; outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%;
+    background: var(--magenta); cursor: pointer; box-shadow: 0 0 8px var(--magenta);
+  }
+  .seg-group { display: flex; flex-wrap: wrap; gap: 4px; background: rgba(0,0,0,0.35); padding: 3px; border-radius: 8px; border: 1px solid rgba(255,119,200,0.2); }
+  .seg-btn {
+    flex: 1; min-width: 48px; background: transparent; border: none; color: var(--muted);
+    padding: 5px 6px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .seg-btn.active { background: rgba(255, 119, 200, 0.26); color: #fff; }
+  .chk-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
+  .chk-row input { accent-color: var(--magenta); cursor: pointer; }
+
+  .footer-hint {
+    position: fixed; bottom: 12px; left: 16px; z-index: 20;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(10px); border-radius: 10px; padding: 7px 12px;
+    font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<canvas id="ptCanvas"></canvas>
+
+<div class="hud-top">
+  <div class="title-card">
+    <div class="title-row">
+      <span class="pill">Phyllotaxis v3 · High Entropy</span>
+      <h1>Divergence Drift & Pollen Swarm</h1>
+    </div>
+    <p>Dynamic divergence angle α warps spiral parastichies while 2,200 microtonal pollen particles swarm active chords</p>
+    <div class="status-line" id="statusLine">Live α = 137.508° · Hold keys or drag across the field for continuous microtonal glissando</div>
+  </div>
+
+  <div class="settings-wrap">
+    <button class="toggle-btn" id="toggleSettingsBtn">⚙ Tuning, Layout & Drift</button>
+    <div class="settings-panel" id="settingsPanel">
+      <div class="sec-title">Keyboard Input Layout</div>
+      <div class="ctrl">
+        <div class="seg-group" id="layoutToggle">
+          <button class="seg-btn active" data-layout="spiral">Spiral 2-Tier (Z..M / Q..=)</button>
+          <button class="seg-btn" data-layout="piano">Piano Chromatic</button>
+        </div>
+      </div>
+
+      <div class="sec-title">Divergence Drift & Pollen Entropy</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Divergence Drift Range (Δα)</span><span class="ctrl-val" id="valDrift">0.45°</span></div>
+        <input type="range" id="slDrift" min="0.0" max="2.5" step="0.05" value="0.45" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Drift Speed</span><span class="ctrl-val" id="valSpeed">0.40</span></div>
+        <input type="range" id="slSpeed" min="0.0" max="1.5" step="0.05" value="0.40" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Pollen Vortex Turbulence</span><span class="ctrl-val" id="valTurb">1.60</span></div>
+        <input type="range" id="slTurb" min="0.2" max="3.5" step="0.1" value="1.60" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Phosphor Trail Persistence</span><span class="ctrl-val" id="valTrail">0.86</span></div>
+        <input type="range" id="slTrail" min="0.5" max="0.96" step="0.01" value="0.86" />
+      </div>
+
+      <div class="sec-title">Microtonal N-TET Tuning</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Divisions per Octave (N-TET)</span><span class="ctrl-val" id="valDiv">19-TET</span></div>
+        <input type="range" id="slDiv" min="5" max="53" step="1" value="19" />
+        <div class="seg-group" id="tetPresets" style="margin-top:3px;">
+          <button class="seg-btn" data-tet="12">12</button>
+          <button class="seg-btn active" data-tet="19">19</button>
+          <button class="seg-btn" data-tet="24">24</button>
+          <button class="seg-btn" data-tet="31">31</button>
+          <button class="seg-btn" data-tet="53">53</button>
+        </div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Octaves</span><span class="ctrl-val" id="valOct">4</span></div>
+        <input type="range" id="slOct" min="2" max="6" step="1" value="4" />
+      </div>
+
+      <div class="sec-title">Angle-Coupled FM Synth</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>FM Harmonicity Depth</span><span class="ctrl-val" id="valFM">1.4</span></div>
+        <input type="range" id="slFM" min="0.1" max="3.5" step="0.1" value="1.4" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Release Tail</span><span class="ctrl-val" id="valRelease">2.2s</span></div>
+        <input type="range" id="slRelease" min="0.4" max="5.0" step="0.1" value="2.2" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer-hint" id="footerHint">
+  <b>Spiral 2-Tier QWERTY</b>: Lower [Z..M , . / A..'] · Upper [Q..P [ ] \ 1..=] · Drag canvas for continuous microtonal pitch-glide
+</div>
+
+<script>
+(() => {
+  // ============================================================================
+  // 1. HIGH ENTROPY: DYNAMIC DIVERGENCE ANGLE DRIFT & 2,200 POLLEN SWARM
+  // ============================================================================
+  const SPIRAL_LOWER = ['z','x','c','v','b','n','m',',','.','/','a','s','d','f','g','h','j','k','l',';',"'"];
+  const SPIRAL_UPPER = ['q','w','e','r','t','y','u','i','o','p','[',']','\\','1','2','3','4','5','6','7','8','9','0','-','='];
+  const PIANO_QWERTY = ['a','w','s','e','d','f','t','g','y','h','u','j','k','o','l','p',';',"'"];
+
+  const cfg = {
+    layout: 'spiral',
+    divisions: 19,
+    octaves: 4,
+    goldenAngle: 137.507764,
+    driftRange: 0.45,
+    driftSpeed: 0.40,
+    turbulence: 1.60,
+    trailPersistence: 0.86,
+    baseFreq: 130.81,
+    fmDepth: 1.4,
+    releaseTime: 2.2,
+    sustainPedal: false
+  };
+
+  const canvas = document.getElementById('ptCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let seeds = [];
+  const POLLEN_COUNT = 2200;
+  const pollenX = new Float32Array(POLLEN_COUNT);
+  const pollenY = new Float32Array(POLLEN_COUNT);
+  const pollenVX = new Float32Array(POLLEN_COUNT);
+  const pollenVY = new Float32Array(POLLEN_COUNT);
+  const pollenHue = new Float32Array(POLLEN_COUNT);
+
+  function initPollen() {
+    const W = window.innerWidth, H = window.innerHeight;
+    const maxR = Math.min(W, H) * 0.44;
+    for (let i = 0; i < POLLEN_COUNT; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = maxR * Math.sqrt(Math.random());
+      pollenX[i] = W * 0.5 + Math.cos(a) * r;
+      pollenY[i] = H * 0.5 + Math.sin(a) * r;
+      pollenVX[i] = 0;
+      pollenVY[i] = 0;
+      pollenHue[i] = (a / (Math.PI * 2)) * 360;
+    }
+  }
+
+  function buildSeeds() {
+    const total = cfg.divisions * cfg.octaves;
+    const keyMap = new Map();
+    if (cfg.layout === 'spiral') {
+      SPIRAL_LOWER.forEach((k, i) => keyMap.set(i, k.toUpperCase()));
+      SPIRAL_UPPER.forEach((k, i) => keyMap.set(cfg.divisions + i, k.toUpperCase()));
+    } else {
+      PIANO_QWERTY.forEach((k, i) => keyMap.set(i, k.toUpperCase()));
+    }
+
+    const oldMap = new Map(seeds.map(s => [s.index, s]));
+    seeds = [];
+    for (let n = 0; n < total; n++) {
+      const prev = oldMap.get(n);
+      const step = n % cfg.divisions;
+      const freq = cfg.baseFreq * Math.pow(2, n / cfg.divisions);
+      const hue = (step / cfg.divisions) * 360;
+      seeds.push({
+        index: n,
+        step, freq, hue,
+        keyLabel: keyMap.get(n) || '',
+        x: 0, y: 0,
+        glow: prev ? prev.glow : 0,
+        held: prev ? prev.held : false,
+        sustained: prev ? prev.sustained : false,
+        voice: prev ? prev.voice : null
+      });
+    }
+  }
+
+  // ============================================================================
+  // 2. ANGLE-COUPLED FM SYNTH & CONTINUOUS MICROTONAL GLISSANDO VOICE
+  // ============================================================================
+  let audioCtx = null, masterGain = null, convolver = null;
+  let glissVoice = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.36;
+
+      const len = audioCtx.sampleRate * 3.0;
+      const ir = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.0) * 0.45;
+      }
+      convolver = audioCtx.createConvolver();
+      convolver.buffer = ir;
+      const revGain = audioCtx.createGain();
+      revGain.gain.value = 0.5;
+
+      masterGain.connect(audioCtx.destination);
+      masterGain.connect(convolver);
+      convolver.connect(revGain);
+      revGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function startDriftVoice(freq, panX) {
+    ensureAudio();
+    const now = audioCtx.currentTime;
+    const vGain = audioCtx.createGain();
+    vGain.gain.setValueAtTime(0.0001, now);
+    vGain.gain.exponentialRampToValueAtTime(0.22, now + 0.03);
+    vGain.gain.exponentialRampToValueAtTime(0.14, now + 0.4);
+
+    const pan = audioCtx.createStereoPanner();
+    pan.pan.setValueAtTime(Math.max(-0.9, Math.min(0.9, panX)), now);
+
+    const carrier = audioCtx.createOscillator();
+    const mod = audioCtx.createOscillator();
+    const modGain = audioCtx.createGain();
+
+    carrier.type = 'triangle';
+    mod.type = 'sine';
+    carrier.frequency.setValueAtTime(freq, now);
+    mod.frequency.setValueAtTime(freq * 2.0, now);
+    modGain.gain.setValueAtTime(freq * cfg.fmDepth, now);
+
+    mod.connect(modGain);
+    modGain.connect(carrier.frequency);
+    carrier.connect(vGain);
+    vGain.connect(pan);
+    pan.connect(masterGain);
+
+    carrier.start(now);
+    mod.start(now);
+    return { carrier, mod, modGain, vGain, baseFreq: freq };
+  }
+
+  function stopDriftVoice(voice) {
+    if (!voice || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const rel = Math.max(0.25, cfg.releaseTime * 0.75);
+    try {
+      voice.vGain.gain.cancelScheduledValues(now);
+      voice.vGain.gain.setValueAtTime(Math.max(0.0001, voice.vGain.gain.value), now);
+      voice.vGain.gain.exponentialRampToValueAtTime(0.0001, now + rel);
+      voice.carrier.stop(now + rel + 0.05);
+      voice.mod.stop(now + rel + 0.05);
+    } catch (e) {}
+  }
+
+  function triggerSeedOn(idx) {
+    if (idx < 0 || idx >= seeds.length) return;
+    const s = seeds[idx];
+    if (s.voice) stopDriftVoice(s.voice);
+    const panX = (s.x - window.innerWidth * 0.5) / (window.innerWidth * 0.4);
+    s.voice = startDriftVoice(s.freq, panX);
+    s.held = true;
+    s.sustained = false;
+    s.glow = 1.0;
+
+    // Scatter burst of pollen from this seed!
+    for (let i = 0; i < 65; i++) {
+      const pid = (idx * 37 + i) % POLLEN_COUNT;
+      const a = Math.random() * Math.PI * 2;
+      const sp = 40 + Math.random() * 140;
+      pollenX[pid] = s.x;
+      pollenY[pid] = s.y;
+      pollenVX[pid] = Math.cos(a) * sp;
+      pollenVY[pid] = Math.sin(a) * sp;
+      pollenHue[pid] = s.hue;
+    }
+  }
+
+  function triggerSeedOff(idx) {
+    if (idx < 0 || idx >= seeds.length) return;
+    const s = seeds[idx];
+    s.held = false;
+    if (cfg.sustainPedal) { s.sustained = true; return; }
+    if (s.voice) { stopDriftVoice(s.voice); s.voice = null; }
+  }
+
+  // ============================================================================
+  // 3. KEYBOARD & CONTINUOUS MICROTONAL GLISSANDO POINTER
+  // ============================================================================
+  const keyToSeed = new Map();
+  let isPointerGliding = false;
+  let pointerX = 0, pointerY = 0;
+
+  function resolveKey(k) {
+    if (cfg.layout === 'spiral') {
+      const li = SPIRAL_LOWER.indexOf(k);
+      if (li !== -1) return li;
+      const ui = SPIRAL_UPPER.indexOf(k);
+      if (ui !== -1) return cfg.divisions + ui;
+      return -1;
+    } else {
+      return PIANO_QWERTY.indexOf(k);
+    }
+  }
+
+  window.addEventListener('keydown', e => {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'Space') { e.preventDefault(); cfg.sustainPedal = true; return; }
+    const idx = resolveKey(e.key.toLowerCase());
+    if (idx >= 0 && idx < seeds.length) {
+      e.preventDefault();
+      keyToSeed.set(e.code, idx);
+      triggerSeedOn(idx);
+    }
+  });
+
+  window.addEventListener('keyup', e => {
+    if (e.code === 'Space') {
+      cfg.sustainPedal = false;
+      seeds.forEach(s => {
+        if (!s.held && s.sustained) {
+          s.sustained = false;
+          if (s.voice) { stopDriftVoice(s.voice); s.voice = null; }
+        }
+      });
+      return;
+    }
+    const idx = keyToSeed.get(e.code);
+    if (idx !== undefined) {
+      keyToSeed.delete(e.code);
+      triggerSeedOff(idx);
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    cfg.sustainPedal = false; keyToSeed.clear();
+    seeds.forEach(s => { s.held = false; s.sustained = false; if (s.voice) { stopDriftVoice(s.voice); s.voice = null; } });
+    if (glissVoice) { stopDriftVoice(glissVoice); glissVoice = null; }
+    isPointerGliding = false;
+  });
+
+  // Continuous microtonal pitch from any 2D point (inverse Vogel radius -> continuous n)
+  function updateGlissandoFromPointer(mx, my) {
+    pointerX = mx; pointerY = my;
+    const W = window.innerWidth, H = window.innerHeight;
+    const dx = mx - W * 0.5, dy = my - H * 0.5;
+    const r = Math.hypot(dx, dy);
+    const maxR = Math.min(W, H) * 0.43;
+    const total = seeds.length;
+    const c = maxR / Math.sqrt(total + 1.5);
+    const contN = Math.max(0, Math.min(total + 4, (r / c) ** 2));
+    const freq = cfg.baseFreq * Math.pow(2, contN / cfg.divisions);
+
+    if (!glissVoice) {
+      glissVoice = startDriftVoice(freq, dx / (W * 0.4));
+    } else if (audioCtx) {
+      glissVoice.carrier.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.025);
+      glissVoice.mod.frequency.setTargetAtTime(freq * 2.0, audioCtx.currentTime, 0.025);
+      glissVoice.baseFreq = freq;
+    }
+    // Excite nearby seeds visually
+    for (let i = 0; i < seeds.length; i++) {
+      const d = Math.hypot(seeds[i].x - mx, seeds[i].y - my);
+      if (d < 42) seeds[i].glow = Math.max(seeds[i].glow, 1 - d / 42);
+    }
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    isPointerGliding = true;
+    updateGlissandoFromPointer(e.clientX, e.clientY);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!isPointerGliding) return;
+    updateGlissandoFromPointer(e.clientX, e.clientY);
+  });
+  window.addEventListener('pointerup', () => {
+    isPointerGliding = false;
+    if (glissVoice) { stopDriftVoice(glissVoice); glissVoice = null; }
+  });
+
+  // ============================================================================
+  // 4. UI CONTROLS WIRING
+  // ============================================================================
+  document.getElementById('toggleSettingsBtn').addEventListener('click', () => {
+    document.getElementById('settingsPanel').classList.toggle('collapsed');
+  });
+
+  document.querySelectorAll('#layoutToggle .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#layoutToggle .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cfg.layout = btn.dataset.layout;
+      buildSeeds();
+    });
+  });
+
+  document.querySelectorAll('#tetPresets .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#tetPresets .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cfg.divisions = parseInt(btn.dataset.tet, 10);
+      document.getElementById('slDiv').value = cfg.divisions;
+      document.getElementById('valDiv').textContent = `${cfg.divisions}-TET`;
+      buildSeeds();
+    });
+  });
+
+  const bindSlider = (id, valId, key, fmt, rebuild = false) => {
+    const sl = document.getElementById(id), vl = document.getElementById(valId);
+    sl.addEventListener('input', () => {
+      cfg[key] = parseFloat(sl.value); vl.textContent = fmt(cfg[key]);
+      if (rebuild) buildSeeds();
+    });
+  };
+  bindSlider('slDrift', 'valDrift', 'driftRange', v => v.toFixed(2) + '°');
+  bindSlider('slSpeed', 'valSpeed', 'driftSpeed', v => v.toFixed(2));
+  bindSlider('slTurb', 'valTurb', 'turbulence', v => v.toFixed(2));
+  bindSlider('slTrail', 'valTrail', 'trailPersistence', v => v.toFixed(2));
+  bindSlider('slDiv', 'valDiv', 'divisions', v => `${v}-TET`, true);
+  bindSlider('slOct', 'valOct', 'octaves', v => v, true);
+  bindSlider('slFM', 'valFM', 'fmDepth', v => v.toFixed(1));
+  bindSlider('slRelease', 'valRelease', 'releaseTime', v => v.toFixed(1) + 's');
+
+  // ============================================================================
+  // 5. MAIN ANIMATION LOOP (DYNAMIC ALPHA MOIRÉ + POLLEN SWARM)
+  // ============================================================================
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  buildSeeds();
+  initPollen();
+  resize();
+
+  let lastTime = performance.now();
+  let phase = 0;
+
+  function render(now) {
+    const dt = Math.min((now - lastTime) * 0.001, 0.05);
+    const elapsed = now * 0.001;
+    lastTime = now;
+    const W = window.innerWidth, H = window.innerHeight;
+    const cx = W * 0.5, cy = H * 0.5;
+
+    // Phosphor persistence fade
+    ctx.fillStyle = `rgba(4, 1, 10, ${1 - cfg.trailPersistence})`;
+    ctx.fillRect(0, 0, W, H);
+
+    const activeSeeds = [];
+    for (let i = 0; i < seeds.length; i++) {
+      const s = seeds[i];
+      if (s.held || s.sustained) {
+        s.glow = Math.min(1.0, s.glow + dt * 7);
+        activeSeeds.push(s);
+      } else if (s.glow > 0) {
+        s.glow = Math.max(0, s.glow - dt / Math.max(0.2, cfg.releaseTime));
+        if (s.glow > 0.12) activeSeeds.push(s);
+      }
+    }
+
+    // Dynamic divergence angle drift (accelerated by chord activity!)
+    phase += dt * cfg.driftSpeed * (1 + activeSeeds.length * 0.45);
+    const angleOffset = (Math.sin(phase) * 0.7 + Math.sin(phase * 2.31) * 0.3) * cfg.driftRange;
+    const liveAngleDeg = cfg.goldenAngle + angleOffset;
+    const liveAlpha = liveAngleDeg * Math.PI / 180;
+
+    // Modulate active voices slightly with the divergence angle drift
+    if (audioCtx) {
+      const detuneDrift = angleOffset * 18;
+      for (const s of activeSeeds) {
+        if (s.voice) s.voice.carrier.detune.setTargetAtTime(detuneDrift, audioCtx.currentTime, 0.04);
+      }
+    }
+
+    const total = seeds.length;
+    const maxR = Math.min(W, H) * 0.43;
+    const c = maxR / Math.sqrt(total + 1.5);
+
+    for (let i = 0; i < total; i++) {
+      const s = seeds[i];
+      const r = c * Math.sqrt(s.index + 0.65);
+      const theta = s.index * liveAlpha;
+      s.x = cx + r * Math.cos(theta);
+      s.y = cy + r * Math.sin(theta);
+    }
+
+    // 1. Update & draw 2,200 interstitial microtonal pollen particles
+    for (let i = 0; i < POLLEN_COUNT; i++) {
+      let px = pollenX[i], py = pollenY[i];
+      let vx = pollenVX[i], vy = pollenVY[i];
+
+      // Base golden spiral curl field around center
+      const dxC = px - cx, dyC = py - cy;
+      const distC = Math.hypot(dxC, dyC) || 1;
+      const swirl = 28 * cfg.turbulence;
+      let ax = (-dyC / distC) * swirl + Math.sin(py * 0.025 + elapsed * 1.8) * 35 * cfg.turbulence;
+      let ay = (dxC / distC) * swirl + Math.cos(px * 0.025 - elapsed * 1.8) * 35 * cfg.turbulence;
+
+      // Attract toward active chord seeds & pointer glissando
+      for (let a = 0; a < activeSeeds.length; a++) {
+        const act = activeSeeds[a];
+        const dx = act.x - px, dy = act.y - py;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d < 240) {
+          const pull = (1 - d / 240) * act.glow * 190;
+          // Tangential orbit + radial pull
+          ax += (dx / d) * pull + (-dy / d) * pull * 0.75;
+          ay += (dy / d) * pull + (dx / d) * pull * 0.75;
+          pollenHue[i] += (act.hue - pollenHue[i]) * 0.08;
+        }
+      }
+
+      if (isPointerGliding) {
+        const dx = pointerX - px, dy = pointerY - py;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d < 220) {
+          const pull = (1 - d / 220) * 240;
+          ax += (dx / d) * pull - (dy / d) * pull * 0.8;
+          ay += (dy / d) * pull + (dx / d) * pull * 0.8;
+        }
+      }
+
+      // Soft containment boundary
+      if (distC > maxR * 1.08) {
+        ax -= (dxC / distC) * 140;
+        ay -= (dyC / distC) * 140;
+      }
+
+      vx = (vx + ax * dt) * 0.92;
+      vy = (vy + ay * dt) * 0.92;
+      const nx = px + vx * dt;
+      const ny = py + vy * dt;
+
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(nx, ny);
+      ctx.strokeStyle = `hsla(${pollenHue[i]}, 92%, 66%, 0.58)`;
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+
+      pollenX[i] = nx; pollenY[i] = ny;
+      pollenVX[i] = vx; pollenVY[i] = vy;
+    }
+
+    // 2. Draw morphing parastichy interference web (n -> n+8, n+13)
+    ctx.lineWidth = 0.85;
+    ctx.strokeStyle = 'rgba(255, 119, 200, 0.14)';
+    ctx.beginPath();
+    for (let i = 0; i + 8 < total; i++) {
+      ctx.moveTo(seeds[i].x, seeds[i].y);
+      ctx.lineTo(seeds[i + 8].x, seeds[i + 8].y);
+    }
+    ctx.stroke();
+
+    // 3. Draw glowing note seeds
+    for (let i = 0; i < total; i++) {
+      const s = seeds[i];
+      const rad = 6.5 + s.glow * 9.5;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, rad, 0, Math.PI * 2);
+      ctx.fillStyle = s.glow > 0.08
+        ? `hsla(${s.hue}, 100%, ${62 + s.glow * 25}%, 0.95)`
+        : `hsla(${s.hue}, 75%, 38%, 0.65)`;
+      ctx.fill();
+
+      if (s.keyLabel) {
+        ctx.font = '700 9px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = s.glow > 0.1 ? '#14021c' : 'rgba(255, 240, 250, 0.8)';
+        ctx.fillText(s.keyLabel, s.x, s.y + 3);
+      }
+    }
+
+    document.getElementById('statusLine').textContent =
+      `Live α = ${liveAngleDeg.toFixed(3)}° · Active Voices: ${activeSeeds.length + (isPointerGliding ? 1 : 0)} · Drag canvas for microtonal glissando`;
+
+    requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

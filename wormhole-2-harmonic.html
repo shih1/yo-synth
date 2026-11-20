@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wormhole v2 — Harmonic Drift (Medium Entropy)</title>
+<style>
+  :root {
+    --panel: rgba(6, 18, 34, 0.85);
+    --border: rgba(95, 245, 198, 0.28);
+    --accent: #5ff5c6;
+    --cyan: #bfe9ff;
+    --coral: #ff9a8a;
+    --blue: #8fb8ff;
+    --text: #e8f8f5;
+    --muted: #84b0b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #010810; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; color: var(--text); }
+  canvas#glCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  canvas#glCanvas:active { cursor: grabbing; }
+
+  .hud-top {
+    position: fixed; top: 14px; left: 16px; right: 16px; z-index: 20;
+    display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
+  }
+  .title-card {
+    pointer-events: auto;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(12px); border-radius: 12px; padding: 10px 14px;
+    display: flex; flex-direction: column; gap: 4px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.45);
+  }
+  .title-row { display: flex; align-items: center; gap: 8px; }
+  .pill {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    padding: 2px 8px; border-radius: 999px;
+    background: rgba(95, 245, 198, 0.16); color: var(--accent); border: 1px solid rgba(95, 245, 198, 0.45);
+  }
+  .title-card h1 { font-size: 14px; font-weight: 700; color: #fff; }
+  .title-card p { font-size: 11px; color: var(--muted); }
+  .status-line { font-size: 11px; color: var(--accent); font-family: ui-monospace, SFMono-Regular, monospace; margin-top: 2px; }
+
+  .settings-wrap { pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .toggle-btn {
+    background: var(--panel); border: 1px solid var(--border); color: var(--accent);
+    padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    cursor: pointer; backdrop-filter: blur(10px);
+  }
+  .settings-panel {
+    width: 315px; max-height: calc(100vh - 180px); overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(12px); border-radius: 12px; padding: 14px;
+    display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.55);
+  }
+  .settings-panel.collapsed { display: none; }
+  .sec-title {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--accent); border-bottom: 1px solid rgba(95, 245, 198, 0.18); padding-bottom: 4px;
+  }
+  .ctrl { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--text); }
+  .ctrl-val { color: var(--accent); font-family: ui-monospace, monospace; }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 4px;
+    background: rgba(95, 245, 198, 0.2); border-radius: 2px; outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent); cursor: pointer; box-shadow: 0 0 8px var(--accent);
+  }
+  .seg-group { display: flex; gap: 4px; background: rgba(0,0,0,0.3); padding: 3px; border-radius: 8px; border: 1px solid rgba(95,245,198,0.18); }
+  .seg-btn {
+    flex: 1; background: transparent; border: none; color: var(--muted);
+    padding: 5px 6px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .seg-btn.active { background: rgba(95, 245, 198, 0.22); color: #fff; }
+  .chk-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
+  .chk-row input { accent-color: var(--accent); cursor: pointer; }
+
+  .kbd-dock {
+    position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 20; background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(10px); border-radius: 12px; padding: 8px 12px;
+    display: flex; flex-direction: column; gap: 6px; align-items: center;
+    box-shadow: 0 10px 32px rgba(0,0,0,0.5); max-width: 96vw;
+  }
+  .kbd-meta { width: 100%; display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); gap: 16px; }
+  .kbd-keys { display: flex; gap: 3px; align-items: flex-end; overflow-x: auto; }
+  .key-cap {
+    width: 32px; height: 48px; border-radius: 6px;
+    border: 1px solid rgba(95, 245, 198, 0.25); background: rgba(12, 32, 46, 0.75);
+    display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+    padding: 4px 2px; cursor: pointer; transition: all 0.08s ease;
+  }
+  .key-cap.black { background: rgba(4, 12, 20, 0.92); height: 40px; border-color: rgba(255, 154, 138, 0.3); }
+  .key-cap.active {
+    background: rgba(95, 245, 198, 0.32); border-color: var(--accent);
+    box-shadow: 0 0 16px rgba(95, 245, 198, 0.65); transform: translateY(2px);
+  }
+  .key-char { font-size: 11px; font-weight: 700; color: #fff; text-transform: uppercase; }
+  .key-note { font-size: 9px; color: var(--muted); font-family: ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<canvas id="glCanvas"></canvas>
+
+<div class="hud-top">
+  <div class="title-card">
+    <div class="title-row">
+      <span class="pill">Wormhole v2 · Medium Entropy</span>
+      <h1>Harmonic Drift</h1>
+    </div>
+    <p>Consonant intervals attract & braid particle streams · Vortex throat swirl + flux-driven pad</p>
+    <div class="status-line" id="statusLine">Play a triad or 5th (e.g. A + D + G) to watch portals gravitate & braid</div>
+  </div>
+
+  <div class="settings-wrap">
+    <button class="toggle-btn" id="toggleSettingsBtn">⚙ Controls & Layout</button>
+    <div class="settings-panel" id="settingsPanel">
+      <div class="sec-title">Keyboard Input Layout</div>
+      <div class="ctrl">
+        <div class="seg-group" id="layoutToggle">
+          <button class="seg-btn active" data-layout="piano">Piano Chromatic</button>
+          <button class="seg-btn" data-layout="spiral">Spiral 2-Tier</button>
+        </div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Base Octave (Z / X keys)</span><span class="ctrl-val" id="valOctave">Octave 3</span></div>
+        <input type="range" id="slOctave" min="1" max="6" step="1" value="3" />
+      </div>
+
+      <div class="sec-title">Harmonic Drift & Vortex Physics</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Consonant Interval Attraction</span><span class="ctrl-val" id="valAttract">1.35</span></div>
+        <input type="range" id="slAttract" min="0.0" max="3.0" step="0.05" value="1.35" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Throat Vortex Swirl (Curl)</span><span class="ctrl-val" id="valSwirl">1.20</span></div>
+        <input type="range" id="slSwirl" min="0.0" max="3.0" step="0.05" value="1.20" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Orbital Sheet Drift</span><span class="ctrl-val" id="valOrbit">0.35</span></div>
+        <input type="range" id="slOrbit" min="0.0" max="1.2" step="0.05" value="0.35" />
+      </div>
+      <div class="chk-row">
+        <span>Auto-Breathing Field (Auto-Drift)</span>
+        <input type="checkbox" id="chkBreath" checked />
+      </div>
+      <div class="chk-row">
+        <span>Harmonic Braid Filaments</span>
+        <input type="checkbox" id="chkBraids" checked />
+      </div>
+
+      <div class="sec-title">Field Parameters</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Sink Pull (uSink)</span><span class="ctrl-val" id="valSink">2.4</span></div>
+        <input type="range" id="slSink" min="0.5" max="6.0" step="0.1" value="2.4" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Throat Radius (uCurveR)</span><span class="ctrl-val" id="valCurveR">1.55</span></div>
+        <input type="range" id="slCurveR" min="0.6" max="3.0" step="0.05" value="1.55" />
+      </div>
+
+      <div class="sec-title">Resonant Flux Synth</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Portal Decay / Release</span><span class="ctrl-val" id="valRelease">2.2s</span></div>
+        <input type="range" id="slRelease" min="0.4" max="5.0" step="0.1" value="2.2" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Master Volume</span><span class="ctrl-val" id="valVol">0.72</span></div>
+        <input type="range" id="slVol" min="0.0" max="1.0" step="0.02" value="0.72" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="kbd-dock">
+  <div class="kbd-meta">
+    <span id="kbdHint">Layout: <b>Piano Chromatic</b> · Hold chords (A-D-G or A-E-K) to see consonant wormhole attraction & braiding</span>
+    <span id="activeNotesReadout">Flux Speed: 0.00</span>
+  </div>
+  <div class="kbd-keys" id="kbdContainer"></div>
+</div>
+
+<script>
+(() => {
+  // ============================================================================
+  // 1. MEDIUM ENTROPY: HARMONIC DRIFT, CONSONANCE ATTRACTION & VORTEX SWIRL
+  // ============================================================================
+  const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const BLACK_SEMITONES = new Set([1, 3, 6, 8, 10]);
+
+  const PIANO_QWERTY = [
+    { key: 'a', offset: 0 },  { key: 'w', offset: 1 },  { key: 's', offset: 2 },
+    { key: 'e', offset: 3 },  { key: 'd', offset: 4 },  { key: 'f', offset: 5 },
+    { key: 't', offset: 6 },  { key: 'g', offset: 7 },  { key: 'y', offset: 8 },
+    { key: 'h', offset: 9 },  { key: 'u', offset: 10 }, { key: 'j', offset: 11 },
+    { key: 'k', offset: 12 }, { key: 'o', offset: 13 }, { key: 'l', offset: 14 },
+    { key: 'p', offset: 15 }, { key: ';', offset: 16 }, { key: "'", offset: 17 }
+  ];
+  const SPIRAL_LOWER_KEYS = ['z','x','c','v','b','n','m',',','.','/','a','s','d','f','g','h','j','k','l',';',"'"];
+  const SPIRAL_UPPER_KEYS = ['q','w','e','r','t','y','u','i','o','p','[',']','\\','1','2','3','4','5','6','7','8','9','0','-','='];
+
+  // Consonance weight by semitone interval mod 12 (Octave, 5th, 4th, Maj3, Min3, Maj6, Min6 attract; tritones/2nds repel slightly)
+  const INTERVAL_CONSONANCE = {
+    0: 1.0,   // Unison / Octave
+    7: 0.92,  // Perfect 5th
+    5: 0.80,  // Perfect 4th
+    4: 0.72,  // Major 3rd
+    3: 0.68,  // Minor 3rd
+    9: 0.65,  // Major 6th
+    8: 0.60,  // Minor 6th
+    2: 0.15,  // Major 2nd
+    10: 0.2,  // Minor 7th
+    11: -0.1, // Major 7th
+    6: -0.35, // Tritone (repels!)
+    1: -0.45  // Minor 2nd (repels!)
+  };
+
+  const cfg = {
+    layout: 'piano',
+    baseOctave: 3,
+    divisions: 12,
+    attractStrength: 1.35,
+    swirlStrength: 1.20,
+    orbitSpeed: 0.35,
+    autoBreath: true,
+    showBraids: true,
+    sink: 2.4,
+    hold: 22.0,
+    curveR: 1.55,
+    minRadius: 0.09,
+    influence: 3.2,
+    falloff: 1.55,
+    leanShape: 1.0,
+    fall: 4.2,
+    sheetY: 1.7,
+    reach: 10.8,
+    releaseTime: 2.2,
+    volume: 0.72,
+    sustainPedal: false
+  };
+
+  function hslToRgb(h, s, l) {
+    h = ((h % 360) + 360) % 360;
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = l - c / 2;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; }
+    else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    return [r + m, g + m, b + m];
+  }
+
+  // ============================================================================
+  // 2. EVOLVING HARMONIC PAD & GRANULAR SHIMMER SYNTH
+  // ============================================================================
+  let audioCtx = null, masterGain = null, filterNode = null, convolver = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = cfg.volume * 0.42;
+
+      filterNode = audioCtx.createBiquadFilter();
+      filterNode.type = 'lowpass';
+      filterNode.frequency.value = 1800;
+      filterNode.Q.value = 2.2;
+
+      const len = audioCtx.sampleRate * 3.0;
+      const ir = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        for (let i = 0; i < len; i++) {
+          d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.3) * 0.4;
+        }
+      }
+      convolver = audioCtx.createConvolver();
+      convolver.buffer = ir;
+      const revGain = audioCtx.createGain();
+      revGain.gain.value = 0.45;
+
+      filterNode.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+      masterGain.connect(convolver);
+      convolver.connect(revGain);
+      revGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function startPadVoice(freq, panX) {
+    ensureAudio();
+    const now = audioCtx.currentTime;
+    const vGain = audioCtx.createGain();
+    vGain.gain.setValueAtTime(0.0001, now);
+    vGain.gain.exponentialRampToValueAtTime(0.24, now + 0.08);
+    vGain.gain.exponentialRampToValueAtTime(0.16, now + 0.5);
+
+    const panner = audioCtx.createStereoPanner();
+    panner.pan.setValueAtTime(Math.max(-0.9, Math.min(0.9, panX / 8)), now);
+
+    // Warm detuned unison + fifth shimmer
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const osc3 = audioCtx.createOscillator();
+    osc1.type = 'sawtooth';
+    osc2.type = 'triangle';
+    osc3.type = 'sine';
+    osc1.frequency.setValueAtTime(freq * 0.997, now);
+    osc2.frequency.setValueAtTime(freq * 1.003, now);
+    osc3.frequency.setValueAtTime(freq * 1.498, now); // gentle fifth shimmer
+
+    const g1 = audioCtx.createGain(); g1.gain.value = 0.35;
+    const g2 = audioCtx.createGain(); g2.gain.value = 0.55;
+    const g3 = audioCtx.createGain(); g3.gain.value = 0.14;
+
+    osc1.connect(g1); g1.connect(vGain);
+    osc2.connect(g2); g2.connect(vGain);
+    osc3.connect(g3); g3.connect(vGain);
+    vGain.connect(panner);
+    panner.connect(filterNode);
+
+    osc1.start(now); osc2.start(now); osc3.start(now);
+    return { osc1, osc2, osc3, vGain, panner };
+  }
+
+  function stopPadVoice(voice) {
+    if (!voice || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const rel = Math.max(0.2, cfg.releaseTime);
+    try {
+      voice.vGain.gain.cancelScheduledValues(now);
+      voice.vGain.gain.setValueAtTime(Math.max(0.0001, voice.vGain.gain.value), now);
+      voice.vGain.gain.exponentialRampToValueAtTime(0.0001, now + rel);
+      voice.osc1.stop(now + rel + 0.06);
+      voice.osc2.stop(now + rel + 0.06);
+      voice.osc3.stop(now + rel + 0.06);
+    } catch (e) {}
+  }
+
+  // ============================================================================
+  // 3. PORTAL STATE WITH HARMONIC ATTRACTION & ORBITAL DRIFT
+  // ============================================================================
+  const portals = new Map();
+  const activeKeyToNote = new Map();
+  let portalCounter = 0;
+
+  // Ambient breathing portals when no keys are held
+  const ambientPortals = [
+    { x: -2.8, z: 1.2, homeX: -2.8, homeZ: 1.2, direction: -1, open: 0.7, hue: 165, semitone: 0 },
+    { x:  2.4, z: 1.4, homeX:  2.4, homeZ: 1.4, direction:  1, open: 0.7, hue: 205, semitone: 7 },
+    { x:  0.2, z: -2.6, homeX: 0.2, homeZ: -2.6, direction: -1, open: 0.7, hue: 12,  semitone: 4 }
+  ];
+
+  function noteOn(offset, sourceKey) {
+    const midi = (cfg.baseOctave + 1) * 12 + offset;
+    const freq = 440 * Math.pow(2, (midi - 69) / 12);
+    const semitone = ((offset % 12) + 12) % 12;
+    const noteName = NOTE_NAMES[semitone] + (Math.floor(midi / 12) - 1);
+
+    // Initial spiral-harmonic home coordinates with slight organic variance
+    const angle = (offset / 12) * Math.PI * 2 + (Math.random() - 0.5) * 0.22;
+    const radius = cfg.reach * (0.32 + (offset / 28) * 0.36);
+    const homeX = Math.cos(angle) * radius;
+    const homeZ = Math.sin(angle) * radius;
+    // Alternate polarity so pairs naturally form fountain-to-sink loops!
+    const direction = (portalCounter++ % 2 === 0) ? -1 : 1;
+    const hue = (semitone * 30 + 170) % 360;
+
+    let p = portals.get(offset);
+    if (p && p.voice) stopPadVoice(p.voice);
+
+    const voice = startPadVoice(freq, homeX);
+    p = {
+      offset, midi, freq, semitone, noteName,
+      x: p ? p.x : homeX,
+      z: p ? p.z : homeZ,
+      vx: 0, vz: 0,
+      homeX, homeZ,
+      angle, radius,
+      direction,
+      hue,
+      rgb: hslToRgb(hue, 0.9, 0.68),
+      open: p ? Math.max(0.3, p.open) : 0.08,
+      held: true,
+      sustained: false,
+      voice
+    };
+    portals.set(offset, p);
+    if (sourceKey) activeKeyToNote.set(sourceKey, offset);
+    updateKeyboardUI();
+  }
+
+  function noteOff(offset) {
+    const p = portals.get(offset);
+    if (!p) return;
+    p.held = false;
+    if (cfg.sustainPedal) { p.sustained = true; return; }
+    if (p.voice) { stopPadVoice(p.voice); p.voice = null; }
+    updateKeyboardUI();
+  }
+
+  function getActivePortals(elapsed) {
+    const list = [];
+    for (const p of portals.values()) {
+      if (p.open > 0.01) list.push(p);
+    }
+    if (list.length === 0) {
+      ambientPortals.forEach((ap, i) => {
+        const ang = elapsed * 0.25 + i * 2.094;
+        ap.x = ap.homeX * Math.cos(ang * 0.4) - ap.homeZ * Math.sin(ang * 0.4);
+        ap.z = ap.homeX * Math.sin(ang * 0.4) + ap.homeZ * Math.cos(ang * 0.4);
+        ap.rgb = hslToRgb(ap.hue, 0.85, 0.68);
+      });
+      return ambientPortals;
+    }
+    return list;
+  }
+
+  // Update harmonic attraction between open portals
+  function stepPortalPhysics(dt, elapsed) {
+    const arr = Array.from(portals.values());
+    for (let i = 0; i < arr.length; i++) {
+      const a = arr[i];
+      // Slow orbital rotation around home angle
+      a.angle += dt * cfg.orbitSpeed * 0.35;
+      const targetHomeX = Math.cos(a.angle) * a.radius;
+      const targetHomeZ = Math.sin(a.angle) * a.radius;
+
+      let fx = (targetHomeX - a.x) * 1.4;
+      let fz = (targetHomeZ - a.z) * 1.4;
+
+      // Pairwise harmonic consonance attraction/repulsion
+      for (let j = 0; j < arr.length; j++) {
+        if (i === j) continue;
+        const b = arr[j];
+        const interval = Math.abs(a.semitone - b.semitone) % 12;
+        const cons = INTERVAL_CONSONANCE[interval] ?? 0.0;
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const dist = Math.hypot(dx, dz) || 0.001;
+        // Ideal braiding distance ~ 2.1 units so throats don't collapse to 0
+        if (dist > 1.8) {
+          const pull = cons * cfg.attractStrength * b.open * 1.8 / dist;
+          fx += (dx / dist) * pull;
+          fz += (dz / dist) * pull;
+        } else if (dist < 1.5) {
+          // Soft core repulsion
+          fx -= (dx / dist) * (1.5 - dist) * 3.0;
+          fz -= (dz / dist) * (1.5 - dist) * 3.0;
+        }
+      }
+
+      a.vx = (a.vx + fx * dt) * 0.88;
+      a.vz = (a.vz + fz * dt) * 0.88;
+      a.x += a.vx * dt;
+      a.z += a.vz * dt;
+      if (a.voice && audioCtx) {
+        a.voice.panner.pan.value = Math.max(-0.9, Math.min(0.9, a.x / 8));
+      }
+    }
+  }
+
+  // ============================================================================
+  // 4. VECTOR FIELD WITH VORTEX SWIRL & HARMONIC COLOR BLENDING
+  // ============================================================================
+  function smoothstep(e0, e1, x) {
+    const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+    return t * t * (3 - 2 * t);
+  }
+
+  function fieldAt3(x, y, z, activeHoles, out) {
+    let ax = 0, az = 0;
+    let ndx = 0, ndz = 0;
+    let nearestDir = -1, nearestOpen = 1;
+    let best = 1e9;
+    let nearestIdx = 0;
+
+    for (let i = 0; i < activeHoles.length; i++) {
+      const h = activeHoles[i];
+      const open = h.open;
+      const dx = h.x - x;
+      const dz = h.z - z;
+      const dist = Math.hypot(dx, dz);
+      const len = Math.max(dist, cfg.minRadius);
+      const effCurveR = cfg.curveR * (0.4 + 0.6 * open);
+      const reach = effCurveR * cfg.influence;
+      const w = open / (1 + Math.pow(dist / reach, cfg.falloff));
+      const s = (cfg.sink * w) / len;
+      const pull = -h.direction;
+
+      // Radial pull + perpendicular vortex swirl around each throat
+      const swirl = cfg.swirlStrength * w * 0.55 / len;
+      ax += (dx * s + (-dz) * swirl * h.direction) * pull;
+      az += (dz * s + (dx) * swirl * h.direction) * pull;
+
+      if (dist < best) {
+        best = dist;
+        ndx = dx;
+        ndz = dz;
+        nearestDir = h.direction;
+        nearestOpen = open;
+        nearestIdx = i;
+      }
+    }
+
+    const effCurveR = cfg.curveR * (0.4 + 0.6 * nearestOpen);
+    const turn = y / cfg.sheetY;
+    const lean = Math.pow(1 - smoothstep(cfg.minRadius, effCurveR, best), cfg.leanShape) * nearestOpen;
+    const planar = 1 - lean;
+    const ln = Math.max(best, effCurveR);
+    const sn = (cfg.hold * nearestOpen) / (ln * ln);
+    const holdPull = -nearestDir;
+
+    // Add gentle helical twist inside the wormhole throat
+    const throatSwirl = cfg.swirlStrength * 0.45 * lean;
+    out.x = (ax * planar + (ndx * sn * holdPull - ndz * throatSwirl) * lean) * turn;
+    out.y = cfg.fall * nearestDir * lean;
+    out.z = (az * planar + (ndz * sn * holdPull + ndx * throatSwirl) * lean) * turn;
+    out.nearestIdx = nearestIdx;
+    out.lean = lean;
+    return out;
+  }
+
+  // ============================================================================
+  // 5. WEBGL2 RENDERER & PARTICLE SYSTEM
+  // ============================================================================
+  const canvas = document.getElementById('glCanvas');
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
+
+  function createProgram(vs, fs) {
+    const p = gl.createProgram();
+    const s1 = gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(s1, vs); gl.compileShader(s1);
+    const s2 = gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(s2, fs); gl.compileShader(s2);
+    gl.attachShader(p, s1); gl.attachShader(p, s2); gl.linkProgram(p);
+    return p;
+  }
+
+  const bgProg = createProgram(`#version 300 es
+    out vec2 vUv;
+    void main() {
+      vec2 pos = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+      vUv = pos;
+      gl_Position = vec4(pos * 2.0 - 1.0, 0.999, 1.0);
+    }
+  `, `#version 300 es
+    precision highp float;
+    in vec2 vUv;
+    out vec4 fragColor;
+    void main() {
+      float d = length(vUv - vec2(0.5)) * 1.42;
+      vec3 c0 = vec3(0.045, 0.24, 0.36);
+      vec3 c1 = vec3(0.025, 0.13, 0.23);
+      vec3 c2 = vec3(0.01, 0.05, 0.11);
+      vec3 c3 = vec3(0.0, 0.015, 0.04);
+      vec3 col = mix(c0, c1, smoothstep(0.0, 0.38, d));
+      col = mix(col, c2, smoothstep(0.38, 0.72, d));
+      col = mix(col, c3, smoothstep(0.72, 1.05, d));
+      fragColor = vec4(col, 1.0);
+    }
+  `);
+
+  const lineProg = createProgram(`#version 300 es
+    layout(location = 0) in vec3 aPos;
+    layout(location = 1) in vec4 aCol;
+    uniform mat4 uMVP;
+    uniform float uPointSize;
+    out vec4 vCol;
+    out float vDepth;
+    void main() {
+      vec4 clip = uMVP * vec4(aPos, 1.0);
+      gl_Position = clip;
+      gl_PointSize = uPointSize / max(0.5, clip.w * 0.12);
+      vCol = aCol;
+      vDepth = clip.w;
+    }
+  `, `#version 300 es
+    precision highp float;
+    in vec4 vCol;
+    in float vDepth;
+    uniform float uIsPoint;
+    out vec4 fragColor;
+    void main() {
+      float alpha = vCol.a;
+      if (uIsPoint > 0.5) {
+        vec2 p = gl_PointCoord * 2.0 - 1.0;
+        float r2 = dot(p, p);
+        if (r2 > 1.0) discard;
+        alpha *= exp(-r2 * 2.2);
+      }
+      float fog = clamp((32.0 - vDepth) / 23.0, 0.0, 1.0);
+      fragColor = vec4(vCol.rgb * fog, alpha * fog);
+    }
+  `);
+
+  const uMVP = gl.getUniformLocation(lineProg, 'uMVP');
+  const uPointSize = gl.getUniformLocation(lineProg, 'uPointSize');
+  const uIsPoint = gl.getUniformLocation(lineProg, 'uIsPoint');
+
+  const PARTICLE_COUNT = 7500;
+  const TRAIL_LEN = 10;
+  const pX = new Float32Array(PARTICLE_COUNT * TRAIL_LEN);
+  const pY = new Float32Array(PARTICLE_COUNT * TRAIL_LEN);
+  const pZ = new Float32Array(PARTICLE_COUNT * TRAIL_LEN);
+  const pR = new Float32Array(PARTICLE_COUNT);
+  const pG = new Float32Array(PARTICLE_COUNT);
+  const pB = new Float32Array(PARTICLE_COUNT);
+  const pAge = new Float32Array(PARTICLE_COUNT);
+
+  const headData = new Float32Array(PARTICLE_COUNT * 7);
+  const tailSegments = PARTICLE_COUNT * (TRAIL_LEN - 1) * 2;
+  const tailData = new Float32Array(tailSegments * 7);
+
+  function spawnParticle(i) {
+    const ang = Math.random() * Math.PI * 2;
+    const rad = cfg.reach * Math.sqrt(Math.random());
+    const x = Math.cos(ang) * rad;
+    const z = Math.sin(ang) * rad;
+    const y = Math.random() < 0.5 ? cfg.sheetY : -cfg.sheetY;
+    const base = i * TRAIL_LEN;
+    for (let t = 0; t < TRAIL_LEN; t++) {
+      pX[base + t] = x; pY[base + t] = y; pZ[base + t] = z;
+    }
+    pR[i] = 0.75; pG[i] = 0.92; pB[i] = 1.0;
+    pAge[i] = Math.random() * 250;
+  }
+  for (let i = 0; i < PARTICLE_COUNT; i++) spawnParticle(i);
+
+  const headVao = gl.createVertexArray();
+  const headBuf = gl.createBuffer();
+  gl.bindVertexArray(headVao); gl.bindBuffer(gl.ARRAY_BUFFER, headBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, headData.byteLength, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
+
+  const tailVao = gl.createVertexArray();
+  const tailBuf = gl.createBuffer();
+  gl.bindVertexArray(tailVao); gl.bindBuffer(gl.ARRAY_BUFFER, tailBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, tailData.byteLength, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
+
+  const fieldVao = gl.createVertexArray();
+  const fieldBuf = gl.createBuffer();
+  let fieldVertCount = 0;
+  gl.bindVertexArray(fieldVao); gl.bindBuffer(gl.ARRAY_BUFFER, fieldBuf);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
+
+  function buildFieldAndBraids(activeHoles, elapsed) {
+    const verts = [];
+    const pushLine = (x0, y0, z0, x1, y1, z1, r, g, b, a) => {
+      verts.push(x0, y0, z0, r, g, b, a, x1, y1, z1, r, g, b, a);
+    };
+    const spacing = 0.65;
+    const steps = Math.ceil(cfg.reach / spacing);
+    const v = { x: 0, y: 0, z: 0 };
+
+    for (let ix = -steps; ix <= steps; ix++) {
+      for (let iz = -steps; iz <= steps; iz++) {
+        const x = ix * spacing, z = iz * spacing;
+        if (Math.hypot(x, z) > cfg.reach) continue;
+        for (const sy of [cfg.sheetY, -cfg.sheetY]) {
+          fieldAt3(x, sy, z, activeHoles, v);
+          const sp = Math.hypot(v.x, v.y, v.z);
+          if (sp < 1e-6) continue;
+          const len = Math.min(sp * 0.085, spacing * 0.85);
+          pushLine(x, sy, z, x + (v.x/sp)*len, sy + (v.y/sp)*len, z + (v.z/sp)*len, 0.42, 0.85, 0.88, 0.32);
+        }
+      }
+    }
+
+    // Harmonic Braid Filaments connecting consonant portals across the two sheets
+    if (cfg.showBraids && activeHoles.length >= 2) {
+      for (let i = 0; i < activeHoles.length; i++) {
+        for (let j = i + 1; j < activeHoles.length; j++) {
+          const a = activeHoles[i], b = activeHoles[j];
+          const interval = Math.abs((a.semitone || 0) - (b.semitone || 0)) % 12;
+          const cons = INTERVAL_CONSONANCE[interval] ?? 0;
+          if (cons < 0.5) continue;
+          const segs = 28;
+          for (let strand = 0; strand < 2; strand++) {
+            const sign = strand === 0 ? 1 : -1;
+            for (let s = 0; s < segs; s++) {
+              const t0 = s / segs, t1 = (s + 1) / segs;
+              const p0x = a.x + (b.x - a.x) * t0 + Math.sin(t0 * Math.PI * 2 + elapsed * 2.5) * 0.45 * sign;
+              const p0z = a.z + (b.z - a.z) * t0 + Math.cos(t0 * Math.PI * 2 + elapsed * 2.5) * 0.45 * sign;
+              const p0y = Math.cos(t0 * Math.PI) * cfg.sheetY * sign;
+
+              const p1x = a.x + (b.x - a.x) * t1 + Math.sin(t1 * Math.PI * 2 + elapsed * 2.5) * 0.45 * sign;
+              const p1z = a.z + (b.z - a.z) * t1 + Math.cos(t1 * Math.PI * 2 + elapsed * 2.5) * 0.45 * sign;
+              const p1y = Math.cos(t1 * Math.PI) * cfg.sheetY * sign;
+
+              pushLine(p0x, p0y, p0z, p1x, p1y, p1z, 0.37, 0.96, 0.78, 0.45 * cons * Math.min(a.open, b.open));
+            }
+          }
+        }
+      }
+    }
+
+    const arr = new Float32Array(verts);
+    gl.bindBuffer(gl.ARRAY_BUFFER, fieldBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, arr, gl.DYNAMIC_DRAW);
+    fieldVertCount = arr.length / 7;
+  }
+
+  // ============================================================================
+  // 6. CAMERA & INPUT CONTROLS
+  // ============================================================================
+  let camYaw = 0.4, camPitch = 0.45, camDist = 14.5, isDragging = false, lastMX = 0, lastMY = 0;
+  canvas.addEventListener('pointerdown', e => { ensureAudio(); isDragging = true; lastMX = e.clientX; lastMY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+  window.addEventListener('pointermove', e => {
+    if (!isDragging) return;
+    camYaw -= (e.clientX - lastMX) * 0.0065;
+    camPitch = Math.max(-1.35, Math.min(1.35, camPitch + (e.clientY - lastMY) * 0.0065));
+    lastMX = e.clientX; lastMY = e.clientY;
+  });
+  window.addEventListener('pointerup', () => { isDragging = false; });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); camDist = Math.max(5.5, Math.min(26, camDist + e.deltaY * 0.01)); }, { passive: false });
+
+  function getMVPMatrix(aspect) {
+    const f = 1.0 / Math.tan((45 * Math.PI / 180) / 2);
+    const near = 0.1, far = 100.0, nf = 1 / (near - far);
+    const proj = [f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,(2*far*near)*nf,0];
+    const ex = Math.sin(camYaw)*Math.cos(camPitch)*camDist;
+    const ey = Math.sin(camPitch)*camDist;
+    const ez = Math.cos(camYaw)*Math.cos(camPitch)*camDist;
+    let zx=ex, zy=ey, zz=ez, zl=Math.hypot(zx,zy,zz)||1; zx/=zl; zy/=zl; zz/=zl;
+    let xx=zz, xy=0, xz=-zx, xl=Math.hypot(xx,xy,xz)||1; xx/=xl; xy/=xl; xz/=xl;
+    const yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+    const view = [xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*ex+xy*ey+xz*ez), -(yx*ex+yy*ey+yz*ez), -(zx*ex+zy*ey+zz*ez), 1];
+    const mvp = new Float32Array(16);
+    for (let r=0;r<4;r++) for (let c=0;c<4;c++)
+      mvp[c*4+r] = proj[r]*view[c*4] + proj[4+r]*view[c*4+1] + proj[8+r]*view[c*4+2] + proj[12+r]*view[c*4+3];
+    return mvp;
+  }
+
+  function resolveKeyOffset(keyChar) {
+    if (cfg.layout === 'piano') {
+      const f = PIANO_QWERTY.find(i => i.key === keyChar);
+      return f ? f.offset : undefined;
+    } else {
+      const li = SPIRAL_LOWER_KEYS.indexOf(keyChar);
+      if (li !== -1) return li;
+      const ui = SPIRAL_UPPER_KEYS.indexOf(keyChar);
+      if (ui !== -1) return cfg.divisions + ui;
+      return undefined;
+    }
+  }
+
+  const kbdContainer = document.getElementById('kbdContainer');
+  function renderKeyboardDock() {
+    kbdContainer.innerHTML = '';
+    const keys = cfg.layout === 'piano'
+      ? PIANO_QWERTY
+      : [...SPIRAL_LOWER_KEYS.slice(0,12).map((k,i)=>({key:k,offset:i})), ...SPIRAL_UPPER_KEYS.slice(0,12).map((k,i)=>({key:k,offset:12+i}))];
+    keys.forEach(({ key, offset }) => {
+      const midi = (cfg.baseOctave + 1) * 12 + offset;
+      const semitone = ((offset % 12) + 12) % 12;
+      const isBlack = BLACK_SEMITONES.has(semitone);
+      const noteName = NOTE_NAMES[semitone] + (Math.floor(midi / 12) - 1);
+      const el = document.createElement('div');
+      el.className = 'key-cap' + (isBlack ? ' black' : '');
+      el.dataset.offset = offset;
+      el.innerHTML = `<span class="key-char">${key}</span><span class="key-note">${noteName}</span>`;
+      el.addEventListener('pointerdown', e => { e.stopPropagation(); noteOn(offset, 'mouse_' + offset); });
+      el.addEventListener('pointerup', e => { e.stopPropagation(); noteOff(offset); });
+      el.addEventListener('pointerleave', () => { const p = portals.get(offset); if (p && p.held) noteOff(offset); });
+      kbdContainer.appendChild(el);
+    });
+    updateKeyboardUI();
+  }
+
+  function updateKeyboardUI() {
+    const caps = kbdContainer.querySelectorAll('.key-cap');
+    const names = [];
+    for (const p of portals.values()) {
+      if (p.held || p.sustained) names.push(p.noteName);
+    }
+    caps.forEach(cap => {
+      const p = portals.get(Number(cap.dataset.offset));
+      cap.classList.toggle('active', Boolean(p && (p.held || p.sustained)));
+    });
+    document.getElementById('statusLine').textContent = names.length
+      ? `Resonating Portals: ${names.join(' ⇄ ')}`
+      : 'Play a triad or 5th (e.g. A + D + G) to watch portals gravitate & braid';
+  }
+
+  window.addEventListener('keydown', e => {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'Space') { e.preventDefault(); cfg.sustainPedal = true; return; }
+    const k = e.key.toLowerCase();
+    if (cfg.layout === 'piano' && (k === 'z' || k === 'x')) {
+      cfg.baseOctave = Math.max(1, Math.min(6, cfg.baseOctave + (k === 'x' ? 1 : -1)));
+      document.getElementById('slOctave').value = cfg.baseOctave;
+      document.getElementById('valOctave').textContent = `Octave ${cfg.baseOctave}`;
+      renderKeyboardDock();
+      return;
+    }
+    const off = resolveKeyOffset(k);
+    if (off !== undefined) { e.preventDefault(); noteOn(off, e.code); }
+  });
+
+  window.addEventListener('keyup', e => {
+    if (e.code === 'Space') {
+      cfg.sustainPedal = false;
+      for (const p of portals.values()) {
+        if (!p.held && p.sustained) { p.sustained = false; if (p.voice) { stopPadVoice(p.voice); p.voice = null; } }
+      }
+      updateKeyboardUI();
+      return;
+    }
+    const off = activeKeyToNote.get(e.code);
+    if (off !== undefined) { activeKeyToNote.delete(e.code); noteOff(off); }
+  });
+
+  window.addEventListener('blur', () => {
+    cfg.sustainPedal = false; activeKeyToNote.clear();
+    for (const p of portals.values()) { p.held = false; p.sustained = false; if (p.voice) { stopPadVoice(p.voice); p.voice = null; } }
+    updateKeyboardUI();
+  });
+
+  document.getElementById('toggleSettingsBtn').addEventListener('click', () => {
+    document.getElementById('settingsPanel').classList.toggle('collapsed');
+  });
+  document.querySelectorAll('#layoutToggle .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#layoutToggle .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cfg.layout = btn.dataset.layout;
+      renderKeyboardDock();
+    });
+  });
+
+  const bindSlider = (id, valId, key, fmt = v => v) => {
+    const sl = document.getElementById(id), vl = document.getElementById(valId);
+    sl.addEventListener('input', () => {
+      cfg[key] = parseFloat(sl.value); vl.textContent = fmt(cfg[key]);
+      if (key === 'volume' && masterGain) masterGain.gain.value = cfg.volume * 0.42;
+      if (key === 'baseOctave') renderKeyboardDock();
+    });
+  };
+  bindSlider('slOctave', 'valOctave', 'baseOctave', v => `Octave ${v}`);
+  bindSlider('slAttract', 'valAttract', 'attractStrength', v => v.toFixed(2));
+  bindSlider('slSwirl', 'valSwirl', 'swirlStrength', v => v.toFixed(2));
+  bindSlider('slOrbit', 'valOrbit', 'orbitSpeed', v => v.toFixed(2));
+  bindSlider('slSink', 'valSink', 'sink', v => v.toFixed(1));
+  bindSlider('slCurveR', 'valCurveR', 'curveR', v => v.toFixed(2));
+  bindSlider('slRelease', 'valRelease', 'releaseTime', v => v.toFixed(1) + 's');
+  bindSlider('slVol', 'valVol', 'volume', v => v.toFixed(2));
+  document.getElementById('chkBreath').addEventListener('change', e => { cfg.autoBreath = e.target.checked; });
+  document.getElementById('chkBraids').addEventListener('change', e => { cfg.showBraids = e.target.checked; });
+
+  renderKeyboardDock();
+
+  // ============================================================================
+  // 7. ANIMATION LOOP & FLUX-COUPLED AUDIO MODULATION
+  // ============================================================================
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let lastTime = performance.now();
+  const vel = { x: 0, y: 0, z: 0, nearestIdx: 0, lean: 0 };
+
+  function tick(now) {
+    const dt = Math.min((now - lastTime) * 0.001, 0.05);
+    const elapsed = now * 0.001;
+    lastTime = now;
+
+    if (cfg.autoBreath) {
+      cfg.hold = 22.0 + Math.sin(elapsed * 0.45) * 6.5;
+    }
+
+    for (const [k, p] of portals.entries()) {
+      if (p.held || p.sustained) {
+        p.open = Math.min(1.0, p.open + dt * 5.0);
+      } else {
+        p.open -= dt / Math.max(0.2, cfg.releaseTime);
+        if (p.open <= 0.005) { portals.delete(k); updateKeyboardUI(); }
+      }
+    }
+
+    stepPortalPhysics(dt, elapsed);
+    const activeHoles = getActivePortals(elapsed);
+    buildFieldAndBraids(activeHoles, elapsed);
+
+    if (!isDragging) camYaw += dt * 0.07;
+
+    const stepDt = dt * 0.72;
+    const topY = cfg.sheetY;
+    const reachSq = cfg.reach * cfg.reach;
+    let hIdx = 0, tIdx = 0, totalFlux = 0;
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const base = i * TRAIL_LEN;
+      const x = pX[base], y = pY[base], z = pZ[base];
+      pAge[i] += 1;
+
+      fieldAt3(x, y, z, activeHoles, vel);
+      const nx = x + vel.x * stepDt;
+      const ny = Math.max(-topY, Math.min(topY, y + vel.y * stepDt));
+      const nz = z + vel.z * stepDt;
+
+      const sp = Math.hypot(vel.x, vel.y, vel.z);
+      totalFlux += sp;
+
+      if (vel.lean > 0.15 && activeHoles[vel.nearestIdx]) {
+        const tc = activeHoles[vel.nearestIdx].rgb || [0.4, 0.9, 0.8];
+        pR[i] += (tc[0] - pR[i]) * 0.12;
+        pG[i] += (tc[1] - pG[i]) * 0.12;
+        pB[i] += (tc[2] - pB[i]) * 0.12;
+      }
+
+      if (nx*nx + nz*nz > reachSq || sp < 1e-4 || pAge[i] > 320) {
+        spawnParticle(i);
+      } else {
+        for (let t = TRAIL_LEN - 1; t > 0; t--) {
+          pX[base + t] = pX[base + t - 1];
+          pY[base + t] = pY[base + t - 1];
+          pZ[base + t] = pZ[base + t - 1];
+        }
+        pX[base] = nx; pY[base] = ny; pZ[base] = nz;
+      }
+
+      const r = pR[i], g = pG[i], b = pB[i];
+      headData[hIdx++] = pX[base]; headData[hIdx++] = pY[base]; headData[hIdx++] = pZ[base];
+      headData[hIdx++] = r; headData[hIdx++] = g; headData[hIdx++] = b; headData[hIdx++] = 0.85;
+
+      for (let t = 0; t < TRAIL_LEN - 1; t++) {
+        const f0 = (1 - t / (TRAIL_LEN - 1)) * 0.5;
+        const f1 = (1 - (t + 1) / (TRAIL_LEN - 1)) * 0.5;
+        tailData[tIdx++] = pX[base+t]; tailData[tIdx++] = pY[base+t]; tailData[tIdx++] = pZ[base+t];
+        tailData[tIdx++] = r; tailData[tIdx++] = g; tailData[tIdx++] = b; tailData[tIdx++] = f0;
+        tailData[tIdx++] = pX[base+t+1]; tailData[tIdx++] = pY[base+t+1]; tailData[tIdx++] = pZ[base+t+1];
+        tailData[tIdx++] = r; tailData[tIdx++] = g; tailData[tIdx++] = b; tailData[tIdx++] = f1;
+      }
+    }
+
+    const avgFlux = totalFlux / PARTICLE_COUNT;
+    document.getElementById('activeNotesReadout').textContent = `Flux Speed: ${avgFlux.toFixed(2)}`;
+    if (filterNode && audioCtx) {
+      filterNode.frequency.setTargetAtTime(Math.min(5500, 900 + avgFlux * 650), audioCtx.currentTime, 0.05);
+    }
+
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    gl.useProgram(bgProg); gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    const mvp = getMVPMatrix(canvas.width / canvas.height);
+    gl.useProgram(lineProg);
+    gl.uniformMatrix4fv(uMVP, false, mvp);
+    gl.uniform1f(uIsPoint, 0.0);
+
+    if (fieldVertCount > 0) {
+      gl.bindVertexArray(fieldVao);
+      gl.drawArrays(gl.LINES, 0, fieldVertCount);
+    }
+
+    gl.bindVertexArray(tailVao); gl.bindBuffer(gl.ARRAY_BUFFER, tailBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, tailData);
+    gl.drawArrays(gl.LINES, 0, tailSegments);
+
+    gl.uniform1f(uIsPoint, 1.0);
+    gl.uniform1f(uPointSize, 4.4 * (window.devicePixelRatio || 1));
+    gl.bindVertexArray(headVao); gl.bindBuffer(gl.ARRAY_BUFFER, headBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, headData);
+    gl.drawArrays(gl.POINTS, 0, PARTICLE_COUNT);
+
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

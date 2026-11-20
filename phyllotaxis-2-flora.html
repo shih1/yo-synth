@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Phyllotaxis v2 — Resonant Flora (Medium Entropy)</title>
+<style>
+  :root {
+    --bg: #020806;
+    --panel: rgba(8, 22, 18, 0.85);
+    --border: rgba(82, 255, 168, 0.28);
+    --emerald: #52ffa8;
+    --gold: #ffd166;
+    --text: #ebfff5;
+    --muted: #82b89e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; color: var(--text); }
+  canvas#ptCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+
+  .hud-top {
+    position: fixed; top: 14px; left: 16px; right: 16px; z-index: 20;
+    display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
+  }
+  .title-card {
+    pointer-events: auto;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(12px); border-radius: 12px; padding: 10px 14px;
+    display: flex; flex-direction: column; gap: 4px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.55);
+  }
+  .title-row { display: flex; align-items: center; gap: 8px; }
+  .pill {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    padding: 2px 8px; border-radius: 999px;
+    background: rgba(82, 255, 168, 0.16); color: var(--emerald); border: 1px solid rgba(82, 255, 168, 0.45);
+  }
+  .title-card h1 { font-size: 14px; font-weight: 700; color: #fff; }
+  .title-card p { font-size: 11px; color: var(--muted); }
+  .status-line { font-size: 11px; color: var(--emerald); font-family: ui-monospace, SFMono-Regular, monospace; margin-top: 2px; }
+
+  .settings-wrap { pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .toggle-btn {
+    background: var(--panel); border: 1px solid var(--border); color: var(--emerald);
+    padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    cursor: pointer; backdrop-filter: blur(10px);
+  }
+  .settings-panel {
+    width: 320px; max-height: calc(100vh - 90px); overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(12px); border-radius: 12px; padding: 14px;
+    display: flex; flex-direction: column; gap: 11px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+  }
+  .settings-panel.collapsed { display: none; }
+  .sec-title {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--emerald); border-bottom: 1px solid rgba(82, 255, 168, 0.18); padding-bottom: 4px;
+  }
+  .ctrl { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--text); }
+  .ctrl-val { color: var(--emerald); font-family: ui-monospace, monospace; }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 4px;
+    background: rgba(82, 255, 168, 0.2); border-radius: 2px; outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%;
+    background: var(--emerald); cursor: pointer; box-shadow: 0 0 8px var(--emerald);
+  }
+  .seg-group { display: flex; flex-wrap: wrap; gap: 4px; background: rgba(0,0,0,0.35); padding: 3px; border-radius: 8px; border: 1px solid rgba(82,255,168,0.18); }
+  .seg-btn {
+    flex: 1; min-width: 48px; background: transparent; border: none; color: var(--muted);
+    padding: 5px 6px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .seg-btn.active { background: rgba(82, 255, 168, 0.24); color: #fff; }
+  .chk-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
+  .chk-row input { accent-color: var(--emerald); cursor: pointer; }
+
+  .footer-hint {
+    position: fixed; bottom: 12px; left: 16px; z-index: 20;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(10px); border-radius: 10px; padding: 7px 12px;
+    font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<canvas id="ptCanvas"></canvas>
+
+<div class="hud-top">
+  <div class="title-card">
+    <div class="title-row">
+      <span class="pill">Phyllotaxis v2 · Medium Entropy</span>
+      <h1>Resonant Flora (Interstitial Sympathy & Spring Bloom)</h1>
+    </div>
+    <p>Hundreds of interstitial micro-florets fill the space between notes and ripple with harmonic consonance</p>
+    <div class="status-line" id="statusLine">Play notes via QWERTY or mouse to send sympathetic bloom waves across interstitial florets</div>
+  </div>
+
+  <div class="settings-wrap">
+    <button class="toggle-btn" id="toggleSettingsBtn">⚙ Tuning, Layout & Flora</button>
+    <div class="settings-panel" id="settingsPanel">
+      <div class="sec-title">Keyboard Input Layout</div>
+      <div class="ctrl">
+        <div class="seg-group" id="layoutToggle">
+          <button class="seg-btn active" data-layout="spiral">Spiral 2-Tier (Z..M / Q..=)</button>
+          <button class="seg-btn" data-layout="piano">Piano Chromatic</button>
+        </div>
+      </div>
+
+      <div class="sec-title">Interstitial Space-Filling & Sympathy</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Interstitial Filler Density</span><span class="ctrl-val" id="valDensity">7x Sub-Florets</span></div>
+        <input type="range" id="slDensity" min="2" max="12" step="1" value="7" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Spring Wave Ripple Strength</span><span class="ctrl-val" id="valRipple">1.45</span></div>
+        <input type="range" id="slRipple" min="0.2" max="3.0" step="0.05" value="1.45" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Organic Angle Breathing</span><span class="ctrl-val" id="valSway">0.08°</span></div>
+        <input type="range" id="slSway" min="0.0" max="0.35" step="0.01" value="0.08" />
+      </div>
+      <div class="chk-row"><span>Harmonic Mycelium Filaments</span><input type="checkbox" id="chkFilaments" checked /></div>
+      <div class="chk-row"><span>Sympathetic Overtone Shimmer</span><input type="checkbox" id="chkShimmer" checked /></div>
+
+      <div class="sec-title">Microtonal N-TET Tuning</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Divisions per Octave (N-TET)</span><span class="ctrl-val" id="valDiv">12-TET</span></div>
+        <input type="range" id="slDiv" min="5" max="53" step="1" value="12" />
+        <div class="seg-group" id="tetPresets" style="margin-top:3px;">
+          <button class="seg-btn active" data-tet="12">12</button>
+          <button class="seg-btn" data-tet="19">19</button>
+          <button class="seg-btn" data-tet="24">24</button>
+          <button class="seg-btn" data-tet="31">31</button>
+          <button class="seg-btn" data-tet="53">53</button>
+        </div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Octaves</span><span class="ctrl-val" id="valOct">4</span></div>
+        <input type="range" id="slOct" min="2" max="6" step="1" value="4" />
+      </div>
+
+      <div class="sec-title">Unison Synth Engine</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Unison Voices & Detune</span><span class="ctrl-val" id="valDetune">14 cents</span></div>
+        <input type="range" id="slDetune" min="0" max="40" step="1" value="14" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Release Bloom Decay</span><span class="ctrl-val" id="valRelease">1.8s</span></div>
+        <input type="range" id="slRelease" min="0.3" max="4.5" step="0.1" value="1.8" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer-hint" id="footerHint">
+  <b>Spiral 2-Tier QWERTY</b>: Lower [Z..M , . / A..'] · Upper [Q..P [ ] \ 1..=] · Space = Sustain · Click/drag across florets
+</div>
+
+<script>
+(() => {
+  // ============================================================================
+  // 1. MEDIUM ENTROPY: INTERSTITIAL SUB-FLORETS & HARMONIC SYMPATHY WAVES
+  // ============================================================================
+  const SPIRAL_LOWER = ['z','x','c','v','b','n','m',',','.','/','a','s','d','f','g','h','j','k','l',';',"'"];
+  const SPIRAL_UPPER = ['q','w','e','r','t','y','u','i','o','p','[',']','\\','1','2','3','4','5','6','7','8','9','0','-','='];
+  const PIANO_QWERTY = ['a','w','s','e','d','f','t','g','y','h','u','j','k','o','l','p',';',"'"];
+
+  const cfg = {
+    layout: 'spiral',
+    divisions: 12,
+    octaves: 4,
+    baseAngleDeg: 137.507764,
+    baseFreq: 130.81,
+    subDensity: 7,     // 7 sub-florets packed between each playable note seed!
+    rippleStrength: 1.45,
+    angleSway: 0.08,
+    showFilaments: true,
+    sympatheticShimmer: true,
+    detuneCents: 14,
+    releaseTime: 1.8,
+    sustainPedal: false
+  };
+
+  const canvas = document.getElementById('ptCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let noteSeeds = [];
+  let subFlorets = [];
+  const ripples = []; // { x, y, radius, amp, hue, freq }
+
+  function buildFlora() {
+    const totalNotes = cfg.divisions * cfg.octaves;
+    const keyMap = new Map();
+    if (cfg.layout === 'spiral') {
+      SPIRAL_LOWER.forEach((k, i) => keyMap.set(i, k.toUpperCase()));
+      SPIRAL_UPPER.forEach((k, i) => keyMap.set(cfg.divisions + i, k.toUpperCase()));
+    } else {
+      PIANO_QWERTY.forEach((k, i) => keyMap.set(i, k.toUpperCase()));
+    }
+
+    const oldState = new Map(noteSeeds.map(s => [s.index, s]));
+    noteSeeds = [];
+    for (let n = 0; n < totalNotes; n++) {
+      const prev = oldState.get(n);
+      const step = n % cfg.divisions;
+      const octave = Math.floor(n / cfg.divisions);
+      const freq = cfg.baseFreq * Math.pow(2, n / cfg.divisions);
+      const hue = (step / cfg.divisions) * 360;
+      noteSeeds.push({
+        index: n,
+        step, octave, freq, hue,
+        keyLabel: keyMap.get(n) || '',
+        x: 0, y: 0, angle: 0,
+        scale: prev ? prev.scale : 1,
+        vScale: 0,
+        glow: prev ? prev.glow : 0,
+        held: prev ? prev.held : false,
+        sustained: prev ? prev.sustained : false,
+        voice: prev ? prev.voice : null
+      });
+    }
+
+    // Build dense interstitial micro-florets at fractional Vogel indices n + k / M
+    subFlorets = [];
+    const M = cfg.subDensity;
+    for (let n = 0; n < totalNotes; n++) {
+      for (let k = 1; k < M; k++) {
+        const fracN = n + k / M;
+        const fracStep = (fracN % cfg.divisions);
+        const freq = cfg.baseFreq * Math.pow(2, fracN / cfg.divisions);
+        const hue = (fracStep / cfg.divisions) * 360;
+        subFlorets.push({
+          fracN,
+          freq,
+          hue,
+          x: 0, y: 0,
+          dx: 0, dy: 0,
+          energy: 0
+        });
+      }
+    }
+  }
+
+  // ============================================================================
+  // 2. UNISON DETUNED SYNTH WITH SYMPATHETIC OVERTONE PING
+  // ============================================================================
+  let audioCtx = null, masterGain = null, convolver = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.36;
+
+      const len = audioCtx.sampleRate * 2.6;
+      const ir = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2) * 0.4;
+      }
+      convolver = audioCtx.createConvolver();
+      convolver.buffer = ir;
+      const revGain = audioCtx.createGain();
+      revGain.gain.value = 0.42;
+
+      masterGain.connect(audioCtx.destination);
+      masterGain.connect(convolver);
+      convolver.connect(revGain);
+      revGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function startFloraVoice(seed) {
+    ensureAudio();
+    if (seed.voice) stopFloraVoice(seed.voice);
+    const now = audioCtx.currentTime;
+
+    const vGain = audioCtx.createGain();
+    vGain.gain.setValueAtTime(0.0001, now);
+    vGain.gain.exponentialRampToValueAtTime(0.24, now + 0.025);
+    vGain.gain.exponentialRampToValueAtTime(0.15, now + 0.35);
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(seed.freq * 7.5, now);
+    filter.frequency.exponentialRampToValueAtTime(seed.freq * 3.2, now + 0.6);
+    filter.Q.value = 2.0;
+
+    const pan = audioCtx.createStereoPanner();
+    const panVal = Math.max(-0.85, Math.min(0.85, (seed.x - window.innerWidth * 0.5) / (window.innerWidth * 0.4)));
+    pan.pan.setValueAtTime(panVal, now);
+
+    // 3-voice detuned unison + optional sympathetic fifth/third shimmer
+    const oscs = [];
+    const detunes = [-cfg.detuneCents, 0, cfg.detuneCents];
+    detunes.forEach((dt, idx) => {
+      const o = audioCtx.createOscillator();
+      o.type = idx === 1 ? 'triangle' : 'sawtooth';
+      o.frequency.setValueAtTime(seed.freq, now);
+      o.detune.setValueAtTime(dt, now);
+      const og = audioCtx.createGain();
+      og.gain.value = idx === 1 ? 0.45 : 0.22;
+      o.connect(og);
+      og.connect(filter);
+      o.start(now);
+      oscs.push(o);
+    });
+
+    if (cfg.sympatheticShimmer) {
+      const shim = audioCtx.createOscillator();
+      const sg = audioCtx.createGain();
+      shim.type = 'sine';
+      shim.frequency.setValueAtTime(seed.freq * 1.5, now); // 3:2 fifth overtone
+      sg.gain.setValueAtTime(0.0001, now);
+      sg.gain.exponentialRampToValueAtTime(0.06, now + 0.12);
+      sg.gain.exponentialRampToValueAtTime(0.015, now + 0.8);
+      shim.connect(sg);
+      sg.connect(filter);
+      shim.start(now);
+      oscs.push(shim);
+    }
+
+    filter.connect(vGain);
+    vGain.connect(pan);
+    pan.connect(masterGain);
+
+    seed.voice = { oscs, vGain };
+    seed.held = true;
+    seed.sustained = false;
+    seed.glow = 1.0;
+    seed.vScale = 0.65; // Spring impulse
+
+    // Spawn outgoing spring ripple
+    ripples.push({
+      x: seed.x,
+      y: seed.y,
+      radius: 4,
+      amp: 1.0,
+      hue: seed.hue,
+      freq: seed.freq
+    });
+    updateStatus();
+  }
+
+  function stopFloraVoice(voice) {
+    if (!voice || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const rel = Math.max(0.2, cfg.releaseTime * 0.75);
+    try {
+      voice.vGain.gain.cancelScheduledValues(now);
+      voice.vGain.gain.setValueAtTime(Math.max(0.0001, voice.vGain.gain.value), now);
+      voice.vGain.gain.exponentialRampToValueAtTime(0.0001, now + rel);
+      voice.oscs.forEach(o => o.stop(now + rel + 0.05));
+    } catch (e) {}
+  }
+
+  function releaseNote(index) {
+    if (index < 0 || index >= noteSeeds.length) return;
+    const s = noteSeeds[index];
+    s.held = false;
+    if (cfg.sustainPedal) { s.sustained = true; return; }
+    if (s.voice) { stopFloraVoice(s.voice); s.voice = null; }
+    updateStatus();
+  }
+
+  function updateStatus() {
+    const held = noteSeeds.filter(s => s.held || s.sustained);
+    document.getElementById('statusLine').textContent = held.length
+      ? `Blooming Seeds: ${held.map(s => `#${s.index} (${Math.round(s.freq)}Hz)`).join(' ✿ ')}`
+      : 'Play notes via QWERTY or mouse to send sympathetic bloom waves across interstitial florets';
+  }
+
+  // ============================================================================
+  // 3. INPUT HANDLERS (SPIRAL 2-TIER & PIANO CHROMATIC)
+  // ============================================================================
+  const keyToSeed = new Map();
+  let pointerSeed = -1;
+
+  function resolveKey(k) {
+    if (cfg.layout === 'spiral') {
+      const li = SPIRAL_LOWER.indexOf(k);
+      if (li !== -1) return li;
+      const ui = SPIRAL_UPPER.indexOf(k);
+      if (ui !== -1) return cfg.divisions + ui;
+      return -1;
+    } else {
+      return PIANO_QWERTY.indexOf(k);
+    }
+  }
+
+  window.addEventListener('keydown', e => {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'Space') { e.preventDefault(); cfg.sustainPedal = true; return; }
+    const idx = resolveKey(e.key.toLowerCase());
+    if (idx >= 0 && idx < noteSeeds.length) {
+      e.preventDefault();
+      keyToSeed.set(e.code, idx);
+      startFloraVoice(noteSeeds[idx]);
+    }
+  });
+
+  window.addEventListener('keyup', e => {
+    if (e.code === 'Space') {
+      cfg.sustainPedal = false;
+      noteSeeds.forEach(s => {
+        if (!s.held && s.sustained) {
+          s.sustained = false;
+          if (s.voice) { stopFloraVoice(s.voice); s.voice = null; }
+        }
+      });
+      updateStatus();
+      return;
+    }
+    const idx = keyToSeed.get(e.code);
+    if (idx !== undefined) {
+      keyToSeed.delete(e.code);
+      releaseNote(idx);
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    cfg.sustainPedal = false; keyToSeed.clear();
+    noteSeeds.forEach(s => { s.held = false; s.sustained = false; if (s.voice) { stopFloraVoice(s.voice); s.voice = null; } });
+    updateStatus();
+  });
+
+  function findSeedAt(mx, my) {
+    let best = -1, bestD2 = Infinity;
+    for (let i = 0; i < noteSeeds.length; i++) {
+      const d2 = (noteSeeds[i].x - mx) ** 2 + (noteSeeds[i].y - my) ** 2;
+      if (d2 < bestD2) { bestD2 = d2; best = i; }
+    }
+    return bestD2 < 3600 ? best : -1;
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    const idx = findSeedAt(e.clientX, e.clientY);
+    if (idx !== -1) { pointerSeed = idx; startFloraVoice(noteSeeds[idx]); }
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (pointerSeed === -1) return;
+    const idx = findSeedAt(e.clientX, e.clientY);
+    if (idx !== -1 && idx !== pointerSeed) {
+      releaseNote(pointerSeed);
+      pointerSeed = idx;
+      startFloraVoice(noteSeeds[idx]);
+    }
+  });
+  window.addEventListener('pointerup', () => {
+    if (pointerSeed !== -1) { releaseNote(pointerSeed); pointerSeed = -1; }
+  });
+
+  // ============================================================================
+  // 4. UI WIRING
+  // ============================================================================
+  document.getElementById('toggleSettingsBtn').addEventListener('click', () => {
+    document.getElementById('settingsPanel').classList.toggle('collapsed');
+  });
+
+  document.querySelectorAll('#layoutToggle .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#layoutToggle .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cfg.layout = btn.dataset.layout;
+      buildFlora();
+    });
+  });
+
+  document.querySelectorAll('#tetPresets .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#tetPresets .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cfg.divisions = parseInt(btn.dataset.tet, 10);
+      document.getElementById('slDiv').value = cfg.divisions;
+      document.getElementById('valDiv').textContent = `${cfg.divisions}-TET`;
+      buildFlora();
+    });
+  });
+
+  const bindSlider = (id, valId, key, fmt, rebuild = false) => {
+    const sl = document.getElementById(id), vl = document.getElementById(valId);
+    sl.addEventListener('input', () => {
+      cfg[key] = parseFloat(sl.value); vl.textContent = fmt(cfg[key]);
+      if (rebuild) buildFlora();
+    });
+  };
+  bindSlider('slDensity', 'valDensity', 'subDensity', v => `${v}x Sub-Florets`, true);
+  bindSlider('slRipple', 'valRipple', 'rippleStrength', v => v.toFixed(2));
+  bindSlider('slSway', 'valSway', 'angleSway', v => v.toFixed(2) + '°');
+  bindSlider('slDiv', 'valDiv', 'divisions', v => `${v}-TET`, true);
+  bindSlider('slOct', 'valOct', 'octaves', v => v, true);
+  bindSlider('slDetune', 'valDetune', 'detuneCents', v => `${v} cents`);
+  bindSlider('slRelease', 'valRelease', 'releaseTime', v => v.toFixed(1) + 's');
+  document.getElementById('chkFilaments').addEventListener('change', e => { cfg.showFilaments = e.target.checked; });
+  document.getElementById('chkShimmer').addEventListener('change', e => { cfg.sympatheticShimmer = e.target.checked; });
+
+  // ============================================================================
+  // 5. ANIMATION & SYMPATHETIC RESONANCE LOOP
+  // ============================================================================
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  buildFlora();
+  resize();
+
+  let lastTime = performance.now();
+
+  // Consonance helper: how close is ratio f1/f2 (folded into 1 octave) to 1:1, 3:2, 4:3, 5:4, 6:5
+  function harmonicSympathy(f1, f2) {
+    let ratio = f1 / f2;
+    while (ratio >= 2.0) ratio *= 0.5;
+    while (ratio < 1.0) ratio *= 2.0;
+    const targets = [
+      { r: 1.0, w: 1.0 },
+      { r: 1.5, w: 0.9 },
+      { r: 1.3333, w: 0.78 },
+      { r: 1.25, w: 0.72 },
+      { r: 1.2, w: 0.65 },
+      { r: 1.6667, w: 0.65 }
+    ];
+    let best = 0;
+    for (let i = 0; i < targets.length; i++) {
+      const diff = Math.abs(ratio - targets[i].r);
+      if (diff < 0.045) {
+        best = Math.max(best, (1 - diff / 0.045) * targets[i].w);
+      }
+    }
+    return best;
+  }
+
+  function render(now) {
+    const dt = Math.min((now - lastTime) * 0.001, 0.05);
+    const elapsed = now * 0.001;
+    lastTime = now;
+    const W = window.innerWidth, H = window.innerHeight;
+    const cx = W * 0.5, cy = H * 0.5;
+
+    const bg = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(W, H) * 0.62);
+    bg.addColorStop(0, '#091d16');
+    bg.addColorStop(0.6, '#030d0a');
+    bg.addColorStop(1, '#010504');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const totalNotes = noteSeeds.length;
+    const maxR = Math.min(W, H) * 0.43;
+    const c = maxR / Math.sqrt(totalNotes + 1.5);
+    // Gentle organic divergence-angle sway
+    const liveAngle = (cfg.baseAngleDeg + Math.sin(elapsed * 0.65) * cfg.angleSway) * Math.PI / 180;
+
+    const activeSeeds = [];
+    for (let i = 0; i < totalNotes; i++) {
+      const s = noteSeeds[i];
+      const r = c * Math.sqrt(s.index + 0.65);
+      const theta = s.index * liveAngle;
+      s.x = cx + r * Math.cos(theta);
+      s.y = cy + r * Math.sin(theta);
+      s.angle = theta;
+
+      // Damped spring physics on floret scale
+      const force = (1.0 - s.scale) * 28.0;
+      s.vScale = (s.vScale + force * dt) * 0.86;
+      s.scale += s.vScale * dt * 8.0;
+
+      if (s.held || s.sustained) {
+        s.glow = Math.min(1.0, s.glow + dt * 6.5);
+        activeSeeds.push(s);
+      } else if (s.glow > 0) {
+        s.glow = Math.max(0, s.glow - dt / Math.max(0.2, cfg.releaseTime));
+        if (s.glow > 0.1) activeSeeds.push(s);
+      }
+    }
+
+    // Update expanding wave ripples
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.radius += dt * 260;
+      rp.amp -= dt * 0.75;
+      if (rp.amp <= 0) ripples.splice(i, 1);
+    }
+
+    // 1. Render interstitial micro-florets (filling the gaps between notes!)
+    for (let i = 0; i < subFlorets.length; i++) {
+      const sf = subFlorets[i];
+      const r = c * Math.sqrt(sf.fracN + 0.65);
+      const theta = sf.fracN * liveAngle;
+      let bx = cx + r * Math.cos(theta);
+      let by = cy + r * Math.sin(theta);
+
+      let sympathy = 0;
+      let leanX = 0, leanY = 0;
+
+      // Check harmonic sympathy & proximity to active note seeds
+      for (let a = 0; a < activeSeeds.length; a++) {
+        const act = activeSeeds[a];
+        const dx = act.x - bx, dy = act.y - by;
+        const dist = Math.hypot(dx, dy) || 1;
+        const hSym = harmonicSympathy(sf.freq, act.freq) * act.glow;
+        const prox = Math.max(0, 1 - dist / 140) * act.glow;
+        const total = Math.max(hSym * 0.85, prox);
+        if (total > sympathy) sympathy = total;
+        if (dist < 150) {
+          const pull = (1 - dist / 150) * act.glow * 6.5 * cfg.rippleStrength;
+          leanX += (dx / dist) * pull;
+          leanY += (dy / dist) * pull;
+        }
+      }
+
+      // Check passing spring ripples
+      for (let rp = 0; rp < ripples.length; rp++) {
+        const wave = ripples[rp];
+        const dx = bx - wave.x, dy = by - wave.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const band = Math.abs(dist - wave.radius);
+        if (band < 36) {
+          const push = (1 - band / 36) * wave.amp * 8.0 * cfg.rippleStrength;
+          leanX += (dx / dist) * push;
+          leanY += (dy / dist) * push;
+          sympathy = Math.max(sympathy, (1 - band / 36) * wave.amp * 0.85);
+        }
+      }
+
+      sf.energy += (sympathy - sf.energy) * 0.18;
+      const fx = bx + leanX;
+      const fy = by + leanY;
+      const rad = 2.8 + sf.energy * 5.8;
+
+      ctx.beginPath();
+      ctx.arc(fx, fy, rad, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${sf.hue}, 78%, ${32 + sf.energy * 42}%, ${0.28 + sf.energy * 0.62})`;
+      ctx.fill();
+    }
+
+    // 2. Render curved harmonic mycelium filaments connecting active notes
+    if (cfg.showFilaments && activeSeeds.length >= 2) {
+      ctx.save();
+      for (let i = 0; i < activeSeeds.length; i++) {
+        for (let j = i + 1; j < activeSeeds.length; j++) {
+          const a = activeSeeds[i], b = activeSeeds[j];
+          const alpha = Math.min(a.glow, b.glow) * 0.7;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          // Quadratic curve bending slightly toward center for organic botanical look
+          const midX = (a.x + b.x) * 0.42 + cx * 0.16;
+          const midY = (a.y + b.y) * 0.42 + cy * 0.16;
+          ctx.quadraticCurveTo(midX, midY, b.x, b.y);
+          ctx.lineWidth = 1.8 + alpha * 2;
+          ctx.strokeStyle = `rgba(82, 255, 168, ${alpha})`;
+          ctx.shadowColor = '#52ffa8';
+          ctx.shadowBlur = 14;
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // 3. Render playable note florets (organic botanical petals)
+    for (let i = 0; i < totalNotes; i++) {
+      const s = noteSeeds[i];
+      const baseR = (11.5 + (s.index / totalNotes) * 4.5) * s.scale * (1 + s.glow * 0.35);
+
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.angle + Math.PI * 0.5);
+
+      if (s.glow > 0.05) {
+        ctx.shadowColor = `hsla(${s.hue}, 100%, 65%, 0.9)`;
+        ctx.shadowBlur = 22 * s.glow;
+      }
+
+      // Draw botanical seed petal
+      ctx.beginPath();
+      ctx.ellipse(0, 0, baseR * 0.82, baseR * 1.18, 0, 0, Math.PI * 2);
+      ctx.fillStyle = s.glow > 0.05
+        ? `hsla(${s.hue}, 95%, ${52 + s.glow * 28}%, 0.92)`
+        : `hsla(${s.hue}, 65%, 28%, 0.78)`;
+      ctx.fill();
+      ctx.lineWidth = 1.4 + s.glow * 1.8;
+      ctx.strokeStyle = s.glow > 0.05 ? '#ffffff' : `hsla(${s.hue}, 80%, 62%, 0.55)`;
+      ctx.stroke();
+      ctx.restore();
+
+      // Key & Frequency Label
+      if (s.keyLabel) {
+        ctx.font = '700 10px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = s.glow > 0.1 ? '#04120c' : 'rgba(235, 255, 245, 0.9)';
+        ctx.fillText(s.keyLabel, s.x, s.y + 3.5);
+      }
+    }
+
+    requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

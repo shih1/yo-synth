@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Phyllotaxis v1 — Botanical Lattice (Low Entropy)</title>
+<style>
+  :root {
+    --bg: #020308;
+    --panel: rgba(10, 14, 24, 0.86);
+    --border: rgba(45, 212, 191, 0.28);
+    --teal: #2dd4bf;
+    --cyan: #67e8f9;
+    --text: #e6f4f1;
+    --muted: #7f9cad;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; color: var(--text); }
+  canvas#ptCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+
+  .hud-top {
+    position: fixed; top: 14px; left: 16px; right: 16px; z-index: 20;
+    display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
+  }
+  .left-col { display: flex; flex-direction: column; gap: 10px; pointer-events: auto; }
+  .title-card {
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(12px); border-radius: 12px; padding: 10px 14px;
+    display: flex; flex-direction: column; gap: 4px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+  .title-row { display: flex; align-items: center; gap: 8px; }
+  .pill {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    padding: 2px 8px; border-radius: 999px;
+    background: rgba(45, 212, 191, 0.16); color: var(--teal); border: 1px solid rgba(45, 212, 191, 0.45);
+  }
+  .title-card h1 { font-size: 14px; font-weight: 700; color: #fff; }
+  .title-card p { font-size: 11px; color: var(--muted); }
+  .chord-banner {
+    display: flex; align-items: center; gap: 10px; margin-top: 2px;
+    font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px; color: var(--cyan);
+  }
+  .chord-badge {
+    background: rgba(45, 212, 191, 0.2); border: 1px solid var(--teal);
+    padding: 2px 8px; border-radius: 6px; font-weight: 700; color: #fff;
+  }
+
+  .settings-wrap { pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .toggle-btn {
+    background: var(--panel); border: 1px solid var(--border); color: var(--teal);
+    padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    cursor: pointer; backdrop-filter: blur(10px);
+  }
+  .settings-panel {
+    width: 320px; max-height: calc(100vh - 90px); overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(12px); border-radius: 12px; padding: 14px;
+    display: flex; flex-direction: column; gap: 11px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+  }
+  .settings-panel.collapsed { display: none; }
+  .sec-title {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--teal); border-bottom: 1px solid rgba(45, 212, 191, 0.18); padding-bottom: 4px;
+  }
+  .ctrl { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--text); }
+  .ctrl-val { color: var(--teal); font-family: ui-monospace, monospace; }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 4px;
+    background: rgba(45, 212, 191, 0.2); border-radius: 2px; outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%;
+    background: var(--teal); cursor: pointer; box-shadow: 0 0 8px var(--teal);
+  }
+  .seg-group { display: flex; flex-wrap: wrap; gap: 4px; background: rgba(0,0,0,0.35); padding: 3px; border-radius: 8px; border: 1px solid rgba(45,212,191,0.18); }
+  .seg-btn {
+    flex: 1; min-width: 48px; background: transparent; border: none; color: var(--muted);
+    padding: 5px 6px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .seg-btn.active { background: rgba(45, 212, 191, 0.24); color: #fff; }
+  .chk-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
+  .chk-row input { accent-color: var(--teal); cursor: pointer; }
+
+  .footer-hint {
+    position: fixed; bottom: 12px; left: 16px; z-index: 20;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(10px); border-radius: 10px; padding: 7px 12px;
+    font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<canvas id="ptCanvas"></canvas>
+
+<div class="hud-top">
+  <div class="left-col">
+    <div class="title-card">
+      <div class="title-row">
+        <span class="pill">Phyllotaxis v1 · Low Entropy</span>
+        <h1>Botanical Lattice (Voronoi Vogel Tessellation)</h1>
+      </div>
+      <p>Gapless 2D Voronoi cells around Vogel seeds (r = c√n, θ = n·137.508°) · Remake of shih1/spiral</p>
+      <div class="chord-banner">
+        <span>Detected Chord:</span>
+        <span class="chord-badge" id="chordBadge">—</span>
+        <span id="activeFreqReadout">Click/drag cells or play Mac QWERTY</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-wrap">
+    <button class="toggle-btn" id="toggleSettingsBtn">⚙ Tuning, Layout & Synth</button>
+    <div class="settings-panel" id="settingsPanel">
+      <div class="sec-title">Keyboard Input Layout</div>
+      <div class="ctrl">
+        <div class="seg-group" id="layoutToggle">
+          <button class="seg-btn active" data-layout="spiral">Spiral 2-Tier (Z..M / Q..=)</button>
+          <button class="seg-btn" data-layout="piano">Piano Chromatic</button>
+        </div>
+      </div>
+
+      <div class="sec-title">Microtonal N-TET & Vogel Geometry</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Divisions per Octave (N-TET)</span><span class="ctrl-val" id="valDiv">12-TET</span></div>
+        <input type="range" id="slDiv" min="5" max="53" step="1" value="12" />
+        <div class="seg-group" id="tetPresets" style="margin-top:3px;">
+          <button class="seg-btn active" data-tet="12">12</button>
+          <button class="seg-btn" data-tet="19">19</button>
+          <button class="seg-btn" data-tet="24">24</button>
+          <button class="seg-btn" data-tet="31">31</button>
+          <button class="seg-btn" data-tet="53">53</button>
+        </div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Octaves Displayed</span><span class="ctrl-val" id="valOct">4</span></div>
+        <input type="range" id="slOct" min="2" max="6" step="1" value="4" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Divergence Angle (α)</span><span class="ctrl-val" id="valAngle">137.508°</span></div>
+        <input type="range" id="slAngle" min="130.0" max="145.0" step="0.004" value="137.508" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Cell Gap Padding</span><span class="ctrl-val" id="valPad">2.0px</span></div>
+        <input type="range" id="slPad" min="0.0" max="8.0" step="0.5" value="2.0" />
+      </div>
+
+      <div class="sec-title">Color Mode & Overlays (shih1/spiral)</div>
+      <div class="ctrl">
+        <div class="seg-group" id="colorToggle">
+          <button class="seg-btn active" data-color="interval">Interval</button>
+          <button class="seg-btn" data-color="piano">Piano</button>
+          <button class="seg-btn" data-color="octave">Octave</button>
+          <button class="seg-btn" data-color="alternating">Alt</button>
+          <button class="seg-btn" data-color="grayscale">Gray</button>
+        </div>
+      </div>
+      <div class="chk-row"><span>Voronoi Space-Filling Cells</span><input type="checkbox" id="chkVoronoi" checked /></div>
+      <div class="chk-row"><span>Fibonacci Parastichy Guides (5, 8, 13)</span><input type="checkbox" id="chkParastichy" checked /></div>
+      <div class="chk-row"><span>Chord Convex Hull Polygon</span><input type="checkbox" id="chkHull" checked /></div>
+      <div class="chk-row"><span>Show Key & Hz Labels</span><input type="checkbox" id="chkLabels" checked /></div>
+
+      <div class="sec-title">Synthesizer Engine</div>
+      <div class="ctrl">
+        <div class="seg-group" id="waveToggle">
+          <button class="seg-btn" data-wave="sine">Sine</button>
+          <button class="seg-btn active" data-wave="triangle">Triangle</button>
+          <button class="seg-btn" data-wave="sawtooth">Saw</button>
+          <button class="seg-btn" data-wave="square">Square</button>
+        </div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Base Frequency (Note 0)</span><span class="ctrl-val" id="valBaseFreq">130.8 Hz</span></div>
+        <input type="range" id="slBaseFreq" min="65" max="440" step="0.1" value="130.8" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Visual & Audio Release</span><span class="ctrl-val" id="valRelease">1.2s</span></div>
+        <input type="range" id="slRelease" min="0.2" max="4.0" step="0.1" value="1.2" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer-hint" id="footerHint">
+  <b>Spiral 2-Tier QWERTY</b>: Lower row [Z X C V B N M , . / A S D F G H J K L ; '] (0..20) · Upper row [Q..P [ ] \ 1..=] (N+0..24) · Space = Sustain
+</div>
+
+<script>
+(() => {
+  // ============================================================================
+  // 1. CONFIGURATION & CHORD LIBRARY (PORTED FROM shih1/spiral)
+  // ============================================================================
+  const CHORD_LIBRARY = {
+    Major: [0, 4, 7], Minor: [0, 3, 7], Diminished: [0, 3, 6], Augmented: [0, 4, 8],
+    Sus2: [0, 2, 7], Sus4: [0, 5, 7], 'Dominant 7': [0, 4, 7, 10], 'Major 7': [0, 4, 7, 11],
+    'Minor 7': [0, 3, 7, 10], 'Minor Major 7': [0, 3, 7, 11], 'Half-Dim 7': [0, 3, 6, 10],
+    'Diminished 7': [0, 3, 6, 9], 'Aug Major 7': [0, 4, 8, 11], '7sus4': [0, 5, 7, 10],
+    Add9: [0, 4, 7, 14], mAdd9: [0, 3, 7, 14], '6': [0, 4, 7, 9], m6: [0, 3, 7, 9],
+    '6/9': [0, 4, 7, 9, 14], '9': [0, 4, 7, 10, 14], Maj9: [0, 4, 7, 11, 14], m9: [0, 3, 7, 10, 14]
+  };
+  const NORM_CHORD_LIBRARY = Object.entries(CHORD_LIBRARY).reduce((acc, [name, pat]) => {
+    const pcSet = [...new Set(pat.map(p => p % 12))].sort((a, b) => a - b);
+    acc[name] = pcSet.map(p => p / 12);
+    return acc;
+  }, {});
+
+  const SPIRAL_LOWER = ['z','x','c','v','b','n','m',',','.','/','a','s','d','f','g','h','j','k','l',';',"'"];
+  const SPIRAL_UPPER = ['q','w','e','r','t','y','u','i','o','p','[',']','\\','1','2','3','4','5','6','7','8','9','0','-','='];
+  const PIANO_QWERTY = ['a','w','s','e','d','f','t','g','y','h','u','j','k','o','l','p',';',"'"];
+
+  const cfg = {
+    layout: 'spiral',
+    divisions: 12,
+    octaves: 4,
+    angleDeg: 137.507764,
+    baseFreq: 130.81, // C3
+    cellPad: 2.0,
+    colorMode: 'interval',
+    showVoronoi: true,
+    showParastichy: true,
+    showHull: true,
+    showLabels: true,
+    waveform: 'triangle',
+    releaseTime: 1.2,
+    sustainPedal: false
+  };
+
+  // ============================================================================
+  // 2. VOGEL PHYLLOTAXIS + EXACT 2D VORONOI CELL TESSELLATION (HALF-PLANE CLIP)
+  // ============================================================================
+  const canvas = document.getElementById('ptCanvas');
+  const ctx = canvas.getContext('2d');
+  let seeds = [];
+
+  function clipPolygonByBisector(poly, sx, sy, nx, ny, pad) {
+    // Half-plane closer to (sx, sy) than (nx, ny), inset by pad/2
+    const dx = nx - sx, dy = ny - sy;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 1e-5) return poly;
+    const ux = dx / dist, uy = dy / dist;
+    const midX = (sx + nx) * 0.5 - ux * (pad * 0.5);
+    const midY = (sy + ny) * 0.5 - uy * (pad * 0.5);
+
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % poly.length];
+      const da = (a.x - midX) * ux + (a.y - midY) * uy;
+      const db = (b.x - midX) * ux + (b.y - midY) * uy;
+      if (da <= 0) {
+        out.push(a);
+        if (db > 0) {
+          const t = da / (da - db);
+          out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+        }
+      } else if (db <= 0) {
+        const t = da / (da - db);
+        out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+      }
+    }
+    return out;
+  }
+
+  function buildPhyllotaxisLattice() {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const cx = W * 0.5;
+    const cy = H * 0.5;
+    const totalNotes = cfg.divisions * cfg.octaves;
+    const maxRadius = Math.min(W, H) * 0.43;
+    const c = maxRadius / Math.sqrt(totalNotes + 1.5);
+    const alpha = cfg.angleDeg * Math.PI / 180;
+
+    // Reverse key label lookup
+    const keyLabelFor = new Map();
+    if (cfg.layout === 'spiral') {
+      SPIRAL_LOWER.forEach((k, i) => keyLabelFor.set(i, k.toUpperCase()));
+      SPIRAL_UPPER.forEach((k, i) => keyLabelFor.set(cfg.divisions + i, k.toUpperCase()));
+    } else {
+      PIANO_QWERTY.forEach((k, i) => keyLabelFor.set(i, k.toUpperCase()));
+    }
+
+    const oldGlow = new Map(seeds.map(s => [s.index, { glow: s.glow, held: s.held, sustained: s.sustained, voice: s.voice }]));
+    seeds = [];
+
+    for (let n = 0; n < totalNotes; n++) {
+      // Using n + 0.65 keeps seed 0 slightly off the exact singularity for a balanced inner Voronoi cell
+      const r = c * Math.sqrt(n + 0.65);
+      const theta = n * alpha;
+      const x = cx + r * Math.cos(theta);
+      const y = cy + r * Math.sin(theta);
+      const octave = Math.floor(n / cfg.divisions);
+      const step = n % cfg.divisions;
+      const freq = cfg.baseFreq * Math.pow(2, n / cfg.divisions);
+      const prev = oldGlow.get(n);
+
+      seeds.push({
+        index: n,
+        x, y, r, theta,
+        octave, step, freq,
+        keyLabel: keyLabelFor.get(n) || '',
+        glow: prev ? prev.glow : 0,
+        held: prev ? prev.held : false,
+        sustained: prev ? prev.sustained : false,
+        voice: prev ? prev.voice : null,
+        cell: []
+      });
+    }
+
+    // Compute exact Voronoi polygon for each seed by clipping a local bounding disk against nearest 28 seeds
+    const cellMaxR = c * 1.65;
+    const initSides = 14;
+    for (let i = 0; i < seeds.length; i++) {
+      const s = seeds[i];
+      let poly = [];
+      for (let k = 0; k < initSides; k++) {
+        const a = (k / initSides) * Math.PI * 2;
+        poly.push({ x: s.x + Math.cos(a) * cellMaxR, y: s.y + Math.sin(a) * cellMaxR });
+      }
+      // Sort neighbors by distance and clip against closest 26
+      const neighbors = [];
+      for (let j = 0; j < seeds.length; j++) {
+        if (i === j) continue;
+        const d2 = (seeds[j].x - s.x) ** 2 + (seeds[j].y - s.y) ** 2;
+        if (d2 < (cellMaxR * 2.5) ** 2) neighbors.push({ j, d2 });
+      }
+      neighbors.sort((a, b) => a.d2 - b.d2);
+      const limit = Math.min(26, neighbors.length);
+      for (let k = 0; k < limit; k++) {
+        const nb = seeds[neighbors[k].j];
+        poly = clipPolygonByBisector(poly, s.x, s.y, nb.x, nb.y, cfg.cellPad);
+        if (poly.length < 3) break;
+      }
+      s.cell = poly;
+    }
+  }
+
+  // ============================================================================
+  // 3. COLOR MODES & CHORD DETECTION (FROM shih1/spiral)
+  // ============================================================================
+  function getSeedFill(seed, isPitchClassActive) {
+    const { divisions, octaves, colorMode } = cfg;
+    const g = seed.glow;
+    if (g > 0.02) {
+      const hue = ((seed.step / divisions) * 360 + 165) % 360;
+      return `hsla(${hue}, 95%, ${45 + g * 35}%, ${0.55 + g * 0.42})`;
+    }
+    if (isPitchClassActive) {
+      return 'rgba(45, 212, 191, 0.34)';
+    }
+    if (colorMode === 'piano') {
+      const pat = [1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1];
+      const idx = divisions === 12 ? seed.step : Math.floor((seed.step / divisions) * 12);
+      return pat[idx] ? 'rgba(225, 236, 248, 0.22)' : 'rgba(14, 22, 36, 0.78)';
+    } else if (colorMode === 'alternating') {
+      return seed.step % 2 === 0 ? 'rgba(180, 210, 240, 0.22)' : 'rgba(18, 28, 44, 0.75)';
+    } else if (colorMode === 'grayscale') {
+      const l = 14 + (seed.step / divisions) * 42;
+      return `hsla(215, 18%, ${l}%, 0.75)`;
+    } else if (colorMode === 'octave') {
+      const hue = (seed.octave / octaves) * 260 + 160;
+      return `hsla(${hue}, 65%, 28%, 0.58)`;
+    } else {
+      // Interval rainbow
+      const hue = (seed.step / divisions) * 360;
+      return `hsla(${hue}, 68%, 26%, 0.58)`;
+    }
+  }
+
+  function detectChord(activeSeeds) {
+    if (activeSeeds.length < 2) return null;
+    const div = cfg.divisions;
+    const uniquePC = Array.from(new Set(activeSeeds.map(s => s.step % div))).sort((a, b) => a - b);
+    if (uniquePC.length < 2) return 'Octave / Unison';
+
+    for (let i = 0; i < uniquePC.length; i++) {
+      const root = uniquePC[i];
+      const steps = uniquePC.map(p => (p - root + div) % div).sort((a, b) => a - b);
+      for (const [name, ratios] of Object.entries(NORM_CHORD_LIBRARY)) {
+        if (ratios.length !== steps.length) continue;
+        const match = ratios.every((r, idx) => Math.round(r * div) === steps[idx]);
+        if (match) return `PC${root} ${name}`;
+      }
+    }
+    return `${uniquePC.length}-Note Cluster`;
+  }
+
+  function getConvexHull(pts) {
+    if (pts.length <= 2) return pts;
+    const sorted = [...pts].sort((a, b) => (a.x !== b.x ? a.x - b.x : a.y - b.y));
+    const cross = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    const lower = [];
+    for (const p of sorted) {
+      while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+      lower.push(p);
+    }
+    const upper = [];
+    for (let i = sorted.length - 1; i >= 0; i--) {
+      const p = sorted[i];
+      while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+      upper.push(p);
+    }
+    upper.pop(); lower.pop();
+    return lower.concat(upper);
+  }
+
+  // ============================================================================
+  // 4. WEB AUDIO SYNTHESIZER
+  // ============================================================================
+  let audioCtx = null, masterGain = null, convolver = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.35;
+
+      const len = audioCtx.sampleRate * 2.0;
+      const ir = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6) * 0.35;
+      }
+      convolver = audioCtx.createConvolver();
+      convolver.buffer = ir;
+      const revGain = audioCtx.createGain();
+      revGain.gain.value = 0.28;
+
+      masterGain.connect(audioCtx.destination);
+      masterGain.connect(convolver);
+      convolver.connect(revGain);
+      revGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function startNote(index) {
+    if (index < 0 || index >= seeds.length) return;
+    ensureAudio();
+    const s = seeds[index];
+    if (s.voice) stopVoice(s.voice);
+
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const sub = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+    const pan = audioCtx.createStereoPanner();
+
+    osc.type = cfg.waveform;
+    sub.type = 'sine';
+    osc.frequency.setValueAtTime(s.freq, now);
+    sub.frequency.setValueAtTime(s.freq * 0.5, now);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.min(8000, s.freq * 6), now);
+
+    const panVal = Math.max(-0.85, Math.min(0.85, (s.x - window.innerWidth * 0.5) / (window.innerWidth * 0.4)));
+    pan.pan.setValueAtTime(panVal, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.24, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.15, now + 0.25);
+
+    const subGain = audioCtx.createGain();
+    subGain.gain.value = 0.2;
+
+    osc.connect(filter);
+    sub.connect(subGain);
+    subGain.connect(filter);
+    filter.connect(gain);
+    gain.connect(pan);
+    pan.connect(masterGain);
+
+    osc.start(now);
+    sub.start(now);
+
+    s.voice = { osc, sub, gain };
+    s.held = true;
+    s.sustained = false;
+    s.glow = 1.0;
+    updateHUD();
+  }
+
+  function stopVoice(voice) {
+    if (!voice || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const rel = Math.max(0.15, cfg.releaseTime * 0.7);
+    try {
+      voice.gain.gain.cancelScheduledValues(now);
+      voice.gain.gain.setValueAtTime(Math.max(0.0001, voice.gain.gain.value), now);
+      voice.gain.gain.exponentialRampToValueAtTime(0.0001, now + rel);
+      voice.osc.stop(now + rel + 0.05);
+      voice.sub.stop(now + rel + 0.05);
+    } catch (e) {}
+  }
+
+  function releaseNote(index) {
+    if (index < 0 || index >= seeds.length) return;
+    const s = seeds[index];
+    s.held = false;
+    if (cfg.sustainPedal) {
+      s.sustained = true;
+      return;
+    }
+    if (s.voice) {
+      stopVoice(s.voice);
+      s.voice = null;
+    }
+    updateHUD();
+  }
+
+  function updateHUD() {
+    const active = seeds.filter(s => s.held || s.sustained);
+    const chord = detectChord(active);
+    document.getElementById('chordBadge').textContent = chord || '—';
+    document.getElementById('activeFreqReadout').textContent = active.length
+      ? active.map(s => `#${s.index} (${Math.round(s.freq)}Hz)`).join(' · ')
+      : 'Click/drag cells or play Mac QWERTY';
+  }
+
+  // ============================================================================
+  // 5. KEYBOARD & MOUSE INTERACTION
+  // ============================================================================
+  const keyToSeed = new Map();
+  let pointerDownSeed = -1;
+
+  function resolveKeyToIndex(keyChar) {
+    if (cfg.layout === 'spiral') {
+      const li = SPIRAL_LOWER.indexOf(keyChar);
+      if (li !== -1) return li;
+      const ui = SPIRAL_UPPER.indexOf(keyChar);
+      if (ui !== -1) return cfg.divisions + ui;
+      return -1;
+    } else {
+      return PIANO_QWERTY.indexOf(keyChar);
+    }
+  }
+
+  window.addEventListener('keydown', e => {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'Space') { e.preventDefault(); cfg.sustainPedal = true; return; }
+    const idx = resolveKeyToIndex(e.key.toLowerCase());
+    if (idx >= 0 && idx < seeds.length) {
+      e.preventDefault();
+      keyToSeed.set(e.code, idx);
+      startNote(idx);
+    }
+  });
+
+  window.addEventListener('keyup', e => {
+    if (e.code === 'Space') {
+      cfg.sustainPedal = false;
+      seeds.forEach(s => {
+        if (!s.held && s.sustained) {
+          s.sustained = false;
+          if (s.voice) { stopVoice(s.voice); s.voice = null; }
+        }
+      });
+      updateHUD();
+      return;
+    }
+    const idx = keyToSeed.get(e.code);
+    if (idx !== undefined) {
+      keyToSeed.delete(e.code);
+      releaseNote(idx);
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    cfg.sustainPedal = false;
+    keyToSeed.clear();
+    seeds.forEach(s => {
+      s.held = false; s.sustained = false;
+      if (s.voice) { stopVoice(s.voice); s.voice = null; }
+    });
+    updateHUD();
+  });
+
+  function findNearestSeed(mx, my) {
+    let best = -1, bestD2 = Infinity;
+    for (let i = 0; i < seeds.length; i++) {
+      const d2 = (seeds[i].x - mx) ** 2 + (seeds[i].y - my) ** 2;
+      if (d2 < bestD2) { bestD2 = d2; best = i; }
+    }
+    return bestD2 < 5200 ? best : -1;
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    const idx = findNearestSeed(e.clientX, e.clientY);
+    if (idx !== -1) {
+      pointerDownSeed = idx;
+      startNote(idx);
+    }
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (pointerDownSeed === -1) return;
+    const idx = findNearestSeed(e.clientX, e.clientY);
+    if (idx !== -1 && idx !== pointerDownSeed) {
+      releaseNote(pointerDownSeed);
+      pointerDownSeed = idx;
+      startNote(idx);
+    }
+  });
+  window.addEventListener('pointerup', () => {
+    if (pointerDownSeed !== -1) {
+      releaseNote(pointerDownSeed);
+      pointerDownSeed = -1;
+    }
+  });
+
+  // ============================================================================
+  // 6. SETTINGS WIRING
+  // ============================================================================
+  document.getElementById('toggleSettingsBtn').addEventListener('click', () => {
+    document.getElementById('settingsPanel').classList.toggle('collapsed');
+  });
+
+  document.querySelectorAll('#layoutToggle .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#layoutToggle .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cfg.layout = btn.dataset.layout;
+      document.getElementById('footerHint').innerHTML = cfg.layout === 'spiral'
+        ? '<b>Spiral 2-Tier QWERTY</b>: Lower row [Z X C V B N M , . / A S D F G H J K L ; \'] (0..20) · Upper row [Q..P [ ] \\ 1..=] (N+0..24) · Space = Sustain'
+        : '<b>Piano Chromatic QWERTY</b>: [A W S E D F T G Y H U J K O L P ; \'] (Notes 0..17) · Space = Sustain';
+      buildPhyllotaxisLattice();
+    });
+  });
+
+  document.querySelectorAll('#tetPresets .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#tetPresets .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cfg.divisions = parseInt(btn.dataset.tet, 10);
+      document.getElementById('slDiv').value = cfg.divisions;
+      document.getElementById('valDiv').textContent = `${cfg.divisions}-TET`;
+      buildPhyllotaxisLattice();
+    });
+  });
+
+  document.querySelectorAll('#colorToggle .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#colorToggle .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cfg.colorMode = btn.dataset.color;
+    });
+  });
+
+  document.querySelectorAll('#waveToggle .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#waveToggle .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cfg.waveform = btn.dataset.wave;
+    });
+  });
+
+  const bindSlider = (id, valId, key, fmt, rebuild = true) => {
+    const sl = document.getElementById(id), vl = document.getElementById(valId);
+    sl.addEventListener('input', () => {
+      cfg[key] = parseFloat(sl.value);
+      vl.textContent = fmt(cfg[key]);
+      if (rebuild) buildPhyllotaxisLattice();
+    });
+  };
+  bindSlider('slDiv', 'valDiv', 'divisions', v => `${v}-TET`, true);
+  bindSlider('slOct', 'valOct', 'octaves', v => v, true);
+  bindSlider('slAngle', 'valAngle', 'angleDeg', v => v.toFixed(3) + '°', true);
+  bindSlider('slPad', 'valPad', 'cellPad', v => v.toFixed(1) + 'px', true);
+  bindSlider('slBaseFreq', 'valBaseFreq', 'baseFreq', v => v.toFixed(1) + ' Hz', true);
+  bindSlider('slRelease', 'valRelease', 'releaseTime', v => v.toFixed(1) + 's', false);
+
+  document.getElementById('chkVoronoi').addEventListener('change', e => { cfg.showVoronoi = e.target.checked; });
+  document.getElementById('chkParastichy').addEventListener('change', e => { cfg.showParastichy = e.target.checked; });
+  document.getElementById('chkHull').addEventListener('change', e => { cfg.showHull = e.target.checked; });
+  document.getElementById('chkLabels').addEventListener('change', e => { cfg.showLabels = e.target.checked; });
+
+  // ============================================================================
+  // 7. RENDER LOOP
+  // ============================================================================
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    buildPhyllotaxisLattice();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let lastTime = performance.now();
+
+  function render(now) {
+    const dt = Math.min((now - lastTime) * 0.001, 0.05);
+    lastTime = now;
+    const W = window.innerWidth, H = window.innerHeight;
+
+    // Background radial gradient matching PitchClassVisualizer
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.5, 10, W * 0.5, H * 0.5, Math.max(W, H) * 0.6);
+    bg.addColorStop(0, '#0a0f1c');
+    bg.addColorStop(1, '#020308');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const activePitchClasses = new Set();
+    const activeSeeds = [];
+    for (const s of seeds) {
+      if (s.held || s.sustained) {
+        s.glow = Math.min(1.0, s.glow + dt * 8);
+        activePitchClasses.add(s.step);
+        activeSeeds.push(s);
+      } else if (s.glow > 0) {
+        s.glow = Math.max(0, s.glow - dt / Math.max(0.15, cfg.releaseTime));
+        if (s.glow > 0.15) activeSeeds.push(s);
+      }
+    }
+
+    // 1. Fibonacci Parastichy Guides (connecting n -> n+5, n+8, n+13)
+    if (cfg.showParastichy) {
+      ctx.lineWidth = 1;
+      for (const step of [5, 8, 13]) {
+        ctx.strokeStyle = step === 8 ? 'rgba(45, 212, 191, 0.14)' : 'rgba(130, 175, 220, 0.08)';
+        ctx.beginPath();
+        for (let i = 0; i + step < seeds.length; i++) {
+          ctx.moveTo(seeds[i].x, seeds[i].y);
+          ctx.lineTo(seeds[i + step].x, seeds[i + step].y);
+        }
+        ctx.stroke();
+      }
+    }
+
+    // 2. Voronoi Tessellation Cells (filling 100% of space between notes)
+    for (let i = 0; i < seeds.length; i++) {
+      const s = seeds[i];
+      const isPC = activePitchClasses.has(s.step);
+      const poly = s.cell;
+
+      if (cfg.showVoronoi && poly.length >= 3) {
+        ctx.beginPath();
+        ctx.moveTo(poly[0].x, poly[0].y);
+        for (let k = 1; k < poly.length; k++) ctx.lineTo(poly[k].x, poly[k].y);
+        ctx.closePath();
+
+        ctx.fillStyle = getSeedFill(s, isPC);
+        ctx.fill();
+
+        ctx.lineWidth = s.glow > 0.1 ? 2.2 : isPC ? 1.4 : 0.9;
+        ctx.strokeStyle = s.glow > 0.1
+          ? `rgba(255, 255, 255, ${0.5 + s.glow * 0.5})`
+          : isPC
+          ? 'rgba(45, 212, 191, 0.65)'
+          : 'rgba(140, 185, 230, 0.18)';
+        ctx.stroke();
+      } else {
+        // Seed disk fallback
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 12 + s.glow * 6, 0, Math.PI * 2);
+        ctx.fillStyle = getSeedFill(s, isPC);
+        ctx.fill();
+      }
+
+      // Seed center marker & labels
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 2.5 + s.glow * 3, 0, Math.PI * 2);
+      ctx.fillStyle = s.glow > 0.1 ? '#fff' : isPC ? '#2dd4bf' : 'rgba(255,255,255,0.45)';
+      ctx.fill();
+
+      if (cfg.showLabels) {
+        ctx.textAlign = 'center';
+        if (s.keyLabel) {
+          ctx.font = '700 11px Inter, system-ui, sans-serif';
+          ctx.fillStyle = s.glow > 0.1 ? '#ffffff' : 'rgba(230, 245, 255, 0.85)';
+          ctx.fillText(s.keyLabel, s.x, s.y - 5);
+        }
+        ctx.font = '500 9px ui-monospace, SFMono-Regular, monospace';
+        ctx.fillStyle = s.glow > 0.1 ? '#e0fff9' : 'rgba(160, 190, 215, 0.65)';
+        ctx.fillText(`${Math.round(s.freq)}Hz`, s.x, s.y + 13);
+      }
+    }
+
+    // 3. Harmonic Chord Convex Hull (ported from PitchClassVisualizer)
+    if (cfg.showHull && activeSeeds.length >= 2) {
+      const hull = getConvexHull(activeSeeds);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(hull[0].x, hull[0].y);
+      for (let i = 1; i < hull.length; i++) ctx.lineTo(hull[i].x, hull[i].y);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(45, 212, 191, 0.14)';
+      ctx.fill();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.9)';
+      ctx.shadowColor = '#2dd4bf';
+      ctx.shadowBlur = 18;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
