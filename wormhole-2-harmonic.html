@@ -208,18 +208,6 @@
         <span>3-Axis World Spin (worldSpin)</span>
         <input type="checkbox" id="chkWorldSpin" checked />
       </div>
-      <div class="chk-row">
-        <span>Vector Field Needles + Tip Dots</span>
-        <input type="checkbox" id="chkFieldViz" checked />
-      </div>
-      <div class="chk-row">
-        <span>Odd-Quintic Hyperboloid Funnels</span>
-        <input type="checkbox" id="chkFunnels" checked />
-      </div>
-      <div class="chk-row">
-        <span>Punctured Dual-Sheet Lattice Plane</span>
-        <input type="checkbox" id="chkPlane" />
-      </div>
 
       <div class="sec-title">Authentic Vector Field (field.js)</div>
       <div class="ctrl">
@@ -298,7 +286,6 @@
 
   const fieldAutoCfg = {
     duration: [14, 40],
-    rebuildInterval: 0.12,
     params: {
       sink:      { range: [0.5, 6.0],  sliderId: 'slSink',   valId: 'valSink',   fmt: v => v.toFixed(2) },
       hold:      { range: [8.0, 30.0], sliderId: 'slHold',   valId: 'valHold',   fmt: v => v.toFixed(1) },
@@ -309,24 +296,6 @@
       leanShape: { range: [0.5, 2.2] },
       fall:      { range: [2.0, 9.0],  sliderId: 'slFall',   valId: 'valFall',   fmt: v => v.toFixed(2) }
     }
-  };
-
-  const fieldVizCfg = {
-    spacing: 0.24,
-    lineLength: 0.05,
-    maxLength: 0.5,
-    dotSize: 0.025,
-    opacity: 0.55
-  };
-
-  const funnelCfg = {
-    waist: 0.26,
-    flare: 2.05,
-    rings: 20,
-    verticals: 24,
-    thetaSeg: 64,
-    vSeg: 48,
-    planeStep: 0.85
   };
 
   const flowCfg = {
@@ -397,9 +366,6 @@
     attractStrength: 1.60,
     fieldAutoEnabled: true,
     worldSpinEnabled: true,
-    showFieldViz: true,
-    showFunnels: true,
-    showPlane: false,
     releaseTime: 2.4,
     volume: 0.75,
     sustainPedal: false
@@ -829,54 +795,6 @@
     }
   `;
 
-  // Shader for FieldViz Needles + Tip Dots + Hyperboloid Funnels + Plane
-  const VIZ_VERTEX = `#version 300 es
-    precision highp float;
-    layout(location = 0) in vec3 aPos;
-    layout(location = 1) in vec4 aCol;
-    uniform mat4 uModelView;
-    uniform mat4 uProj;
-    uniform float uPointSize;
-    uniform float uViewHeight;
-    out vec4 vCol;
-    out float vFogDepth;
-    out float vY;
-    void main() {
-      vec4 mvPosition = uModelView * vec4(aPos, 1.0);
-      gl_Position = uProj * mvPosition;
-      vFogDepth = -mvPosition.z;
-      vCol = aCol;
-      vY = aPos.y;
-      gl_PointSize = uPointSize * (0.5 * uViewHeight * uProj[1][1]) / max(-mvPosition.z, 0.001);
-    }
-  `;
-
-  const VIZ_FRAGMENT = `#version 300 es
-    precision highp float;
-    in vec4 vCol;
-    in float vFogDepth;
-    in float vY;
-    uniform float uIsPoint;
-    uniform float uTime;
-    uniform float uPulseAmp;
-    uniform float uFogNear;
-    uniform float uFogFar;
-    out vec4 fragColor;
-    void main() {
-      float a = vCol.a;
-      if (uIsPoint > 0.5) {
-        float d = length(gl_PointCoord - 0.5);
-        a *= smoothstep(0.5, 0.0, d);
-        if (a <= 0.001) discard;
-      }
-      float pulse = 0.5 + 0.5 * sin(vY * 2.0 - uTime * 1.4);
-      vec3 col = vCol.rgb + vec3(0.75, 0.91, 1.0) * (pulse * pulse) * uPulseAmp;
-      float fogFactor = smoothstep(uFogNear, uFogFar, vFogDepth);
-      float vis = 1.0 - fogFactor;
-      fragColor = vec4(col * a * vis, a * vis);
-    }
-  `;
-
   // Post-processing Bloom + Background Composite Shaders
   const BLUR_FRAGMENT = `#version 300 es
     precision highp float;
@@ -940,7 +858,6 @@
   const copyProg = createProgram(QUAD_VS, COPY_FRAGMENT);
   const headProg = createProgram(HEAD_VERTEX, HEAD_FRAGMENT);
   const tailProg = createProgram(TAIL_VERTEX, TAIL_FRAGMENT);
-  const vizProg = createProgram(VIZ_VERTEX, VIZ_FRAGMENT);
   const blurProg = createProgram(QUAD_VS, BLUR_FRAGMENT);
   const compProg = createProgram(QUAD_VS, COMPOSITE_FRAGMENT);
 
@@ -1124,303 +1041,12 @@
   gl.bindVertexArray(null);
 
   // ============================================================================
-  // 7. VECTOR-FIELD NEEDLES + TIP DOTS (fieldviz.js) & ODD-QUINTIC FUNNELS
-  // ============================================================================
-  const needleVao = gl.createVertexArray();
-  const needleBuf = gl.createBuffer();
-  let needleVertCount = 0;
-  gl.bindVertexArray(needleVao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, needleBuf);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
-  gl.enableVertexAttribArray(1);
-  gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
-
-  const dotVao = gl.createVertexArray();
-  const dotBuf = gl.createBuffer();
-  let dotVertCount = 0;
-  gl.bindVertexArray(dotVao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, dotBuf);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
-  gl.enableVertexAttribArray(1);
-  gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
-
-  const funnelVao = gl.createVertexArray();
-  const funnelBuf = gl.createBuffer();
-  let funnelVertCount = 0;
-  gl.bindVertexArray(funnelVao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, funnelBuf);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
-  gl.enableVertexAttribArray(1);
-  gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
-
-  const planeVao = gl.createVertexArray();
-  const planeBuf = gl.createBuffer();
-  let planeVertCount = 0;
-  gl.bindVertexArray(planeVao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, planeBuf);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
-  gl.enableVertexAttribArray(1);
-  gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
-
-  // Exact createFieldViz from jeonghopark.de/wormhole/
-  function buildFieldViz() {
-    const top = field.y;
-    const bot = -top;
-    const reach = field.reach;
-    const { spacing, lineLength, maxLength, opacity } = fieldVizCfg;
-    const samples = [];
-    const v = { x: 0, y: 0, z: 0 };
-
-    const addSample = (x, y, z) => {
-      fieldAt3(x, y, z, v);
-      const speed = Math.hypot(v.x, v.y, v.z);
-      if (speed < 1e-9) return;
-      samples.push({
-        x, y, z, speed,
-        ux: v.x / speed,
-        uy: v.y / speed,
-        uz: v.z / speed
-      });
-    };
-
-    const steps = Math.ceil(reach / spacing);
-    for (let ix = -steps; ix <= steps; ix++) {
-      for (let iz = -steps; iz <= steps; iz++) {
-        const x = ix * spacing;
-        const z = iz * spacing;
-        if (Math.hypot(x, z) > reach) continue;
-        addSample(x, top, z);
-        addSample(x, bot, z);
-      }
-    }
-    for (const h of holes) {
-      for (let yy = top - spacing; yy > bot + 1e-6; yy -= spacing) {
-        addSample(h.center.x, yy, h.center.z);
-      }
-    }
-    if (samples.length === 0) return;
-
-    const speeds = new Float32Array(samples.length);
-    for (let i = 0; i < samples.length; i++) speeds[i] = samples[i].speed;
-    speeds.sort();
-    const medianSpeed = speeds[speeds.length >> 1] || 1.0;
-    const scale = lineLength / medianSpeed;
-    const neighbourCap = Math.min(maxLength, spacing * 0.95);
-
-    const [fr, fg, fb] = palette.field;
-    const lineData = new Float32Array(samples.length * 2 * 7);
-    const dotData = new Float32Array(samples.length * 7);
-    let lo = 0, doff = 0;
-
-    for (let i = 0; i < samples.length; i++) {
-      const s = samples[i];
-      const len = Math.min(s.speed * scale, neighbourCap);
-      const ex = s.x + s.ux * len;
-      const ey = s.y + s.uy * len;
-      const ez = s.z + s.uz * len;
-
-      lineData[lo++] = s.x; lineData[lo++] = s.y; lineData[lo++] = s.z;
-      lineData[lo++] = fr;  lineData[lo++] = fg;  lineData[lo++] = fb;  lineData[lo++] = opacity;
-      lineData[lo++] = ex;  lineData[lo++] = ey;  lineData[lo++] = ez;
-      lineData[lo++] = fr;  lineData[lo++] = fg;  lineData[lo++] = fb;  lineData[lo++] = opacity;
-
-      dotData[doff++] = ex; dotData[doff++] = ey; dotData[doff++] = ez;
-      dotData[doff++] = fr; dotData[doff++] = fg; dotData[doff++] = fb; dotData[doff++] = opacity;
-    }
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, needleBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, lineData, gl.DYNAMIC_DRAW);
-    needleVertCount = samples.length * 2;
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, dotBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, dotData, gl.DYNAMIC_DRAW);
-    dotVertCount = samples.length;
-  }
-
-  // Odd-quintic hyperboloid funnel profile from profile.js + grid.js
-  function funnelProfile() {
-    const H = field.y;
-    const waist = funnelCfg.waist;
-    const rMouth = Math.min(field.curveR * 0.95, waist * Math.cosh(funnelCfg.flare));
-    return {
-      H,
-      rMouth,
-      rAt: (v) => waist + (rMouth - waist) * v * v,
-      yAt: (v) => (H * (15 * v - 10 * v * v * v + 3 * v * v * v * v * v)) / 8
-    };
-  }
-
-  function buildFunnelMesh() {
-    const { rings, verticals, thetaSeg, vSeg } = funnelCfg;
-    const { rAt, yAt } = funnelProfile();
-    const verts = [];
-    const colAt = (v, dir, energy) => {
-      const t = 1.0 - Math.abs(v);
-      // Tint waist subtly toward coral (-1) or periwinkle (+1) when resonating
-      const tint = dir < 0 ? palette.particleDown : palette.particleUp;
-      const wr = palette.waist[0] * (1 - energy * 0.45) + tint[0] * (energy * 0.45);
-      const wg = palette.waist[1] * (1 - energy * 0.45) + tint[1] * (energy * 0.45);
-      const wb = palette.waist[2] * (1 - energy * 0.45) + tint[2] * (energy * 0.45);
-      const r = palette.edge[0] + (wr - palette.edge[0]) * t;
-      const g = palette.edge[1] + (wg - palette.edge[1]) * t;
-      const b = palette.edge[2] + (wb - palette.edge[2]) * t;
-      const a = 0.22 + 0.26 * t + energy * 0.28;
-      return [r, g, b, a];
-    };
-
-    const pushSeg = (x0, y0, z0, c0, x1, y1, z1, c1) => {
-      verts.push(x0, y0, z0, c0[0], c0[1], c0[2], c0[3], x1, y1, z1, c1[0], c1[1], c1[2], c1[3]);
-    };
-
-    for (let hIdx = 0; hIdx < HOLE_COUNT; hIdx++) {
-      const h = holes[hIdx];
-      const cx = h.center.x, cz = h.center.z;
-      for (let i = 0; i < rings; i++) {
-        const v = -1 + (2 * i) / (rings - 1);
-        const r = rAt(v);
-        const y = yAt(v);
-        const c = colAt(v, h.direction, h.energy);
-        for (let j = 0; j < thetaSeg; j++) {
-          const a0 = (j / thetaSeg) * Math.PI * 2;
-          const a1 = ((j + 1) / thetaSeg) * Math.PI * 2;
-          pushSeg(
-            cx + Math.cos(a0) * r, y, cz + Math.sin(a0) * r, c,
-            cx + Math.cos(a1) * r, y, cz + Math.sin(a1) * r, c
-          );
-        }
-      }
-      for (let i = 0; i < verticals; i++) {
-        const a = (i / verticals) * Math.PI * 2;
-        const ca = Math.cos(a), sa = Math.sin(a);
-        for (let j = 0; j < vSeg; j++) {
-          const v0 = -1 + (2 * j) / vSeg;
-          const v1 = -1 + (2 * (j + 1)) / vSeg;
-          pushSeg(
-            cx + ca * rAt(v0), yAt(v0), cz + sa * rAt(v0), colAt(v0, h.direction, h.energy),
-            cx + ca * rAt(v1), yAt(v1), cz + sa * rAt(v1), colAt(v1, h.direction, h.energy)
-          );
-        }
-      }
-    }
-
-    // Also append Harmonic Braid Filaments between active consonant wormhole pairs!
-    for (let i = 0; i < HOLE_COUNT; i++) {
-      if (holes[i].energy < 0.08) continue;
-      for (let j = i + 1; j < HOLE_COUNT; j++) {
-        if (holes[j].energy < 0.08) continue;
-        const interval = Math.abs(holes[i].semitone - holes[j].semitone) % 12;
-        const cons = INTERVAL_CONSONANCE[interval] ?? 0;
-        if (cons < 0.5) continue;
-        const pairEnergy = Math.min(holes[i].energy, holes[j].energy) * cons;
-        const segs = 28;
-        for (let strand = 0; strand < 2; strand++) {
-          const sign = strand === 0 ? 1 : -1;
-          const col = strand === 0
-            ? [...palette.particleDown, 0.55 * pairEnergy]
-            : [...palette.particleUp, 0.55 * pairEnergy];
-          for (let s = 0; s < segs; s++) {
-            const t0 = s / segs, t1 = (s + 1) / segs;
-            const x0 = holes[i].center.x + (holes[j].center.x - holes[i].center.x) * t0 + Math.sin(t0 * Math.PI * 2) * 0.35 * sign;
-            const z0 = holes[i].center.z + (holes[j].center.z - holes[i].center.z) * t0 + Math.cos(t0 * Math.PI * 2) * 0.35 * sign;
-            const y0 = Math.cos(t0 * Math.PI) * field.y * sign;
-            const x1 = holes[i].center.x + (holes[j].center.x - holes[i].center.x) * t1 + Math.sin(t1 * Math.PI * 2) * 0.35 * sign;
-            const z1 = holes[i].center.z + (holes[j].center.z - holes[i].center.z) * t1 + Math.cos(t1 * Math.PI * 2) * 0.35 * sign;
-            const y1 = Math.cos(t1 * Math.PI) * field.y * sign;
-            pushSeg(x0, y0, z0, col, x1, y1, z1, col);
-          }
-        }
-      }
-    }
-
-    const arr = new Float32Array(verts);
-    gl.bindBuffer(gl.ARRAY_BUFFER, funnelBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, arr, gl.DYNAMIC_DRAW);
-    funnelVertCount = arr.length / 7;
-  }
-
-  // Punctured dual-sheet lattice plane from grid.js
-  function buildPuncturedPlane() {
-    const { H, rMouth } = funnelProfile();
-    const outer = field.reach;
-    const planeStep = funnelCfg.planeStep;
-    const verts = [];
-
-    const colAt = (x, z) => {
-      const t = Math.min(1, Math.max(0, (nearestDist(x, z) - rMouth) / Math.max(outer - rMouth, 1e-5)));
-      return [
-        palette.edge[0] + (palette.outer[0] - palette.edge[0]) * t,
-        palette.edge[1] + (palette.outer[1] - palette.edge[1]) * t,
-        palette.edge[2] + (palette.outer[2] - palette.edge[2]) * t,
-        0.28 * (1.0 - t * 0.65)
-      ];
-    };
-
-    const pushClipped = (ax, az, bx, bz, y) => {
-      const dx = bx - ax, dz = bz - az;
-      const len2 = dx * dx + dz * dz;
-      let spans = [[0, 1]];
-      for (const h of holes) {
-        const fx = ax - h.center.x, fz = az - h.center.z;
-        const b = 2 * (fx * dx + fz * dz);
-        const c = fx * fx + fz * fz - rMouth * rMouth;
-        const disc = b * b - 4 * len2 * c;
-        if (disc <= 0) continue;
-        const sq = Math.sqrt(disc);
-        const t0 = (-b - sq) / (2 * len2);
-        const t1 = (-b + sq) / (2 * len2);
-        const next = [];
-        for (const [s0, s1] of spans) {
-          if (t1 <= s0 || t0 >= s1) { next.push([s0, s1]); continue; }
-          if (t0 > s0) next.push([s0, Math.min(t0, s1)]);
-          if (t1 < s1) next.push([Math.max(t1, s0), s1]);
-        }
-        spans = next;
-        if (spans.length === 0) return;
-      }
-      for (const [s0, s1] of spans) {
-        if (s1 - s0 < 1e-4) continue;
-        const x0 = ax + dx * s0, z0 = az + dz * s0;
-        const x1 = ax + dx * s1, z1 = az + dz * s1;
-        const c0 = colAt(x0, z0), c1 = colAt(x1, z1);
-        verts.push(x0, y, z0, c0[0], c0[1], c0[2], c0[3], x1, y, z1, c1[0], c1[1], c1[2], c1[3]);
-      }
-    };
-
-    const n = Math.max(2, Math.round((2 * outer) / planeStep));
-    const step = (2 * outer) / n;
-    for (const sign of [1, -1]) {
-      const y = sign * H;
-      for (let i = 0; i <= n; i++) {
-        const a = -outer + i * step;
-        if (Math.abs(a) >= outer) continue;
-        const half = Math.sqrt(outer * outer - a * a);
-        const m = Math.max(1, Math.round((2 * half) / step));
-        const s = (2 * half) / m;
-        for (let j = 0; j < m; j++) {
-          const b0 = -half + j * s, b1 = b0 + s;
-          pushClipped(a, b0, a, b1, y);
-          pushClipped(b0, a, b1, a, y);
-        }
-      }
-    }
-
-    const arr = new Float32Array(verts);
-    gl.bindBuffer(gl.ARRAY_BUFFER, planeBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, arr, gl.DYNAMIC_DRAW);
-    planeVertCount = arr.length / 7;
-  }
-
-  // ============================================================================
-  // 8. AUTHENTIC fieldAuto.js + worldSpin.js
+  // 7. AUTHENTIC fieldAuto.js + worldSpin.js
   // ============================================================================
   const smoothstep01 = (t) => t * t * (3 - 2 * t);
   const randIn = ([min, max]) => min + Math.random() * (max - min);
 
-  function createFieldAuto(rebuildField) {
+  function createFieldAuto() {
     const keys = Object.keys(fieldAutoCfg.params);
     const segs = {};
     for (const key of keys) {
@@ -1431,34 +1057,27 @@
         dur: randIn(fieldAutoCfg.duration)
       };
     }
-    let rebuildAccum = 0;
     return {
-      update(dt, forceRebuild) {
-        if (uiState.fieldAutoEnabled) {
-          for (const key of keys) {
-            const s = segs[key];
-            s.t += dt / s.dur;
-            if (s.t >= 1) {
-              s.from = s.to;
-              s.to = randIn(fieldAutoCfg.params[key].range);
-              s.t = 0;
-              s.dur = randIn(fieldAutoCfg.duration);
-            }
-            const v = s.from + (s.to - s.from) * smoothstep01(Math.min(s.t, 1));
-            field[key] = v;
-            const meta = fieldAutoCfg.params[key];
-            if (meta.sliderId) {
-              const sl = document.getElementById(meta.sliderId);
-              const vl = document.getElementById(meta.valId);
-              if (sl && document.activeElement !== sl) sl.value = v;
-              if (vl) vl.textContent = meta.fmt(v);
-            }
+      update(dt) {
+        if (!uiState.fieldAutoEnabled) return;
+        for (const key of keys) {
+          const s = segs[key];
+          s.t += dt / s.dur;
+          if (s.t >= 1) {
+            s.from = s.to;
+            s.to = randIn(fieldAutoCfg.params[key].range);
+            s.t = 0;
+            s.dur = randIn(fieldAutoCfg.duration);
           }
-        }
-        rebuildAccum += dt;
-        if (rebuildAccum >= fieldAutoCfg.rebuildInterval || forceRebuild) {
-          rebuildAccum = 0;
-          rebuildField();
+          const v = s.from + (s.to - s.from) * smoothstep01(Math.min(s.t, 1));
+          field[key] = v;
+          const meta = fieldAutoCfg.params[key];
+          if (meta.sliderId) {
+            const sl = document.getElementById(meta.sliderId);
+            const vl = document.getElementById(meta.valId);
+            if (sl && document.activeElement !== sl) sl.value = v;
+            if (vl) vl.textContent = meta.fmt(v);
+          }
         }
       }
     };
@@ -2073,9 +1692,6 @@
   });
   document.getElementById('shuffleBtn').addEventListener('click', () => {
     randomizeHoles();
-    buildFieldViz();
-    buildFunnelMesh();
-    if (uiState.showPlane) buildPuncturedPlane();
     seedSimulation();
     updateKeyboardUI();
   });
@@ -2092,15 +1708,11 @@
     });
   });
 
-  const bindFieldSlider = (id, valId, targetObj, key, fmt, rebuild = false) => {
+  const bindFieldSlider = (id, valId, targetObj, key, fmt) => {
     const sl = document.getElementById(id), vl = document.getElementById(valId);
     sl.addEventListener('input', () => {
       targetObj[key] = parseFloat(sl.value);
       vl.textContent = fmt(targetObj[key]);
-      if (rebuild) {
-        buildFieldViz();
-        if (uiState.showFunnels) buildFunnelMesh();
-      }
       if (key === 'volume' && audioNodes) audioNodes.masterGain.gain.value = uiState.volume * 0.55;
       if (key === 'baseOctave') renderKeyboardDock();
     });
@@ -2108,37 +1720,25 @@
 
   bindFieldSlider('slOctave',  'valOctave',  uiState, 'baseOctave',      v => `Octave ${v}`);
   bindFieldSlider('slAttract', 'valAttract', uiState, 'attractStrength', v => v.toFixed(2));
-  bindFieldSlider('slSwirl',   'valSwirl',   field,   'swirl',           v => v.toFixed(2), true);
-  bindFieldSlider('slSink',    'valSink',    field,   'sink',            v => v.toFixed(2), true);
-  bindFieldSlider('slHold',    'valHold',    field,   'hold',            v => v.toFixed(1), true);
-  bindFieldSlider('slCurveR',  'valCurveR',  field,   'curveR',          v => v.toFixed(2), true);
-  bindFieldSlider('slFall',    'valFall',    field,   'fall',            v => v.toFixed(2), true);
+  bindFieldSlider('slSwirl',   'valSwirl',   field,   'swirl',           v => v.toFixed(2));
+  bindFieldSlider('slSink',    'valSink',    field,   'sink',            v => v.toFixed(2));
+  bindFieldSlider('slHold',    'valHold',    field,   'hold',            v => v.toFixed(1));
+  bindFieldSlider('slCurveR',  'valCurveR',  field,   'curveR',          v => v.toFixed(2));
+  bindFieldSlider('slFall',    'valFall',    field,   'fall',            v => v.toFixed(2));
   bindFieldSlider('slSpeed',   'valSpeed',   flowCfg, 'speed',           v => v.toFixed(2));
   bindFieldSlider('slRelease', 'valRelease', uiState, 'releaseTime',     v => v.toFixed(1) + 's');
   bindFieldSlider('slVol',     'valVol',     uiState, 'volume',          v => v.toFixed(2));
 
   document.getElementById('chkFieldAuto').addEventListener('change', e => { uiState.fieldAutoEnabled = e.target.checked; });
   document.getElementById('chkWorldSpin').addEventListener('change', e => { uiState.worldSpinEnabled = e.target.checked; });
-  document.getElementById('chkFieldViz').addEventListener('change', e => { uiState.showFieldViz = e.target.checked; });
-  document.getElementById('chkFunnels').addEventListener('change', e => { uiState.showFunnels = e.target.checked; });
-  document.getElementById('chkPlane').addEventListener('change', e => {
-    uiState.showPlane = e.target.checked;
-    if (uiState.showPlane) buildPuncturedPlane();
-  });
 
   // ============================================================================
   // 13. INITIALIZE & MAIN RENDER LOOP
   // ============================================================================
   renderKeyboardDock();
   seedSimulation();
-  buildFieldViz();
-  buildFunnelMesh();
 
-  const fieldAuto = createFieldAuto(() => {
-    buildFieldViz();
-    if (uiState.showFunnels) buildFunnelMesh();
-    if (uiState.showPlane) buildPuncturedPlane();
-  });
+  const fieldAuto = createFieldAuto();
   const worldSpin = createWorldSpin();
 
   const uHead = {
@@ -2172,18 +1772,6 @@
     uFogFar: gl.getUniformLocation(tailProg, 'uFogFar')
   };
 
-  const uViz = {
-    uModelView: gl.getUniformLocation(vizProg, 'uModelView'),
-    uProj: gl.getUniformLocation(vizProg, 'uProj'),
-    uPointSize: gl.getUniformLocation(vizProg, 'uPointSize'),
-    uViewHeight: gl.getUniformLocation(vizProg, 'uViewHeight'),
-    uIsPoint: gl.getUniformLocation(vizProg, 'uIsPoint'),
-    uTime: gl.getUniformLocation(vizProg, 'uTime'),
-    uPulseAmp: gl.getUniformLocation(vizProg, 'uPulseAmp'),
-    uFogNear: gl.getUniformLocation(vizProg, 'uFogNear'),
-    uFogFar: gl.getUniformLocation(vizProg, 'uFogFar')
-  };
-
   let lastTime = performance.now();
 
   function tick(now) {
@@ -2192,8 +1780,8 @@
     lastTime = now;
 
     worldSpin.update(dt);
-    const holesMoved = stepHarmonicHolePhysics(dt);
-    fieldAuto.update(dt, holesMoved);
+    stepHarmonicHolePhysics(dt);
+    fieldAuto.update(dt);
 
     // 1. Step GPU Ping-Pong FBO Simulation + Write History Slice
     stepSimulation(dt * flowCfg.speed, elapsed);
@@ -2210,42 +1798,7 @@
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
 
-    // 2a. Render FieldViz Needles + Tip Dots + Hyperboloid Funnels + Optional Plane
-    gl.useProgram(vizProg);
-    gl.uniformMatrix4fv(uViz.uModelView, false, modelView);
-    gl.uniformMatrix4fv(uViz.uProj, false, proj);
-    gl.uniform1f(uViz.uViewHeight, canvas.height);
-    gl.uniform1f(uViz.uTime, elapsed);
-    gl.uniform1f(uViz.uFogNear, fogSettings.near);
-    gl.uniform1f(uViz.uFogFar, fogSettings.far);
-
-    if (uiState.showPlane && planeVertCount > 0) {
-      gl.uniform1f(uViz.uIsPoint, 0.0);
-      gl.uniform1f(uViz.uPulseAmp, 0.08);
-      gl.bindVertexArray(planeVao);
-      gl.drawArrays(gl.LINES, 0, planeVertCount);
-    }
-
-    if (uiState.showFunnels && funnelVertCount > 0) {
-      gl.uniform1f(uViz.uIsPoint, 0.0);
-      gl.uniform1f(uViz.uPulseAmp, 0.16);
-      gl.bindVertexArray(funnelVao);
-      gl.drawArrays(gl.LINES, 0, funnelVertCount);
-    }
-
-    if (uiState.showFieldViz && needleVertCount > 0) {
-      gl.uniform1f(uViz.uIsPoint, 0.0);
-      gl.uniform1f(uViz.uPulseAmp, 0.0);
-      gl.bindVertexArray(needleVao);
-      gl.drawArrays(gl.LINES, 0, needleVertCount);
-
-      gl.uniform1f(uViz.uIsPoint, 1.0);
-      gl.uniform1f(uViz.uPointSize, fieldVizCfg.dotSize);
-      gl.bindVertexArray(dotVao);
-      gl.drawArrays(gl.POINTS, 0, dotVertCount);
-    }
-
-    // 2b. Render 65,536 x 14 Particle History Trails
+    // 2a. Render 65,536 x 14 Particle History Trails
     gl.useProgram(tailProg);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, historyTarget.tex);
