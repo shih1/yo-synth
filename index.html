@@ -3,387 +3,338 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>yo-synth — Wormhole & Phyllotaxis Studio</title>
+<title>yo-synth — 6-Instrument Live Switcher</title>
 <style>
   :root {
-    --bg: #050811;
-    --panel: rgba(12, 19, 34, 0.82);
-    --border: rgba(130, 195, 255, 0.18);
-    --accent: #66d9ff;
-    --accent2: #ff9a8a;
-    --accent3: #38e8b0;
-    --text: #e8f1ff;
-    --muted: #8aa0c0;
+    --bg: #03060c;
+    --bar: rgba(6, 12, 24, 0.92);
+    --border: rgba(120, 190, 255, 0.22);
+    --cyan: #66d9ff;
+    --teal: #38e8b0;
+    --coral: #ff9a8a;
+    --text: #e8f2ff;
+    --muted: #829ab8;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: radial-gradient(circle at 50% 0%, #0d2340 0%, #050811 70%);
-    color: var(--text);
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
+    display: flex; flex-direction: column;
   }
-  header {
-    padding: 20px 28px;
+
+  /* Top Switcher Bar */
+  .switcher-bar {
+    height: 48px;
+    background: var(--bar);
     border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(14px);
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    background: rgba(4, 8, 16, 0.75);
-    backdrop-filter: blur(12px);
+    padding: 0 12px;
+    gap: 10px;
+    z-index: 50;
+    flex-shrink: 0;
   }
   .brand {
-    display: flex;
-    align-items: center;
-    gap: 14px;
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
   }
-  .brand-badge {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
+  .brand-logo {
+    width: 26px; height: 26px; border-radius: 7px;
     background: conic-gradient(from 45deg, #66d9ff, #38e8b0, #ff9a8a, #66d9ff);
-    display: grid;
-    place-items: center;
-    font-weight: 800;
-    color: #040811;
-    font-size: 15px;
-    box-shadow: 0 0 24px rgba(102, 217, 255, 0.35);
+    display: grid; place-items: center;
+    font-weight: 800; font-size: 11px; color: #040811;
   }
-  .brand h1 {
-    font-size: 19px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+  .brand-title {
+    font-size: 13px; font-weight: 700; letter-spacing: -0.01em; color: #fff;
   }
-  .brand p {
-    font-size: 12px;
+
+  /* 6-Tab Pill Switcher */
+  .tabs-wrap {
+    display: flex; align-items: center; gap: 10px;
+    overflow-x: auto; padding: 2px 0;
+  }
+  .tab-group {
+    display: flex; align-items: center; gap: 4px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(120, 190, 255, 0.14);
+    padding: 3px; border-radius: 10px;
+  }
+  .group-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); padding: 0 7px;
+  }
+  .tab-btn {
+    border: 1px solid transparent;
+    background: transparent;
     color: var(--muted);
-  }
-  .mode-bar {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
-  .btn {
-    padding: 8px 14px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: rgba(255,255,255,0.04);
-    color: var(--text);
-    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
-    text-decoration: none;
-    transition: all 0.18s ease;
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    transition: all 0.15s ease;
+    white-space: nowrap;
   }
-  .btn:hover, .btn.active {
-    background: rgba(102, 217, 255, 0.16);
-    border-color: var(--accent);
+  .tab-btn:hover {
     color: #fff;
+    background: rgba(255, 255, 255, 0.06);
   }
-  main {
-    flex: 1;
-    padding: 28px;
-    max-width: 1440px;
-    width: 100%;
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    gap: 28px;
-  }
-  .section-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: 14px;
-    border-left: 3px solid var(--accent);
-    padding-left: 12px;
-  }
-  .section-head.ptaxis {
-    border-left-color: var(--accent3);
-  }
-  .section-head h2 {
-    font-size: 18px;
-    font-weight: 700;
-  }
-  .section-head span {
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-    gap: 18px;
-  }
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-    position: relative;
-    overflow: hidden;
-  }
-  .card:hover {
-    transform: translateY(-3px);
+  .tab-btn.active {
+    color: #fff;
+    background: rgba(102, 217, 255, 0.18);
     border-color: rgba(102, 217, 255, 0.5);
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 0 14px rgba(102, 217, 255, 0.22);
   }
-  .entropy-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    padding: 4px 10px;
-    border-radius: 999px;
-    width: fit-content;
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
   }
-  .low { background: rgba(102, 217, 255, 0.14); color: #7ce0ff; border: 1px solid rgba(102, 217, 255, 0.35); }
-  .med { background: rgba(56, 232, 176, 0.14); color: #5ff5c6; border: 1px solid rgba(56, 232, 176, 0.35); }
-  .high { background: rgba(255, 154, 138, 0.16); color: #ffab9c; border: 1px solid rgba(255, 154, 138, 0.4); }
-  .card h3 {
-    font-size: 17px;
-    font-weight: 700;
+  .dot.low { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+  .dot.med { background: var(--teal); box-shadow: 0 0 6px var(--teal); }
+  .dot.high { background: var(--coral); box-shadow: 0 0 6px var(--coral); }
+
+  /* Right Actions */
+  .actions {
+    display: flex; align-items: center; gap: 6px; flex-shrink: 0;
   }
-  .card p {
-    font-size: 13px;
-    line-height: 1.55;
-    color: var(--muted);
+  .act-btn {
+    padding: 6px 10px; border-radius: 7px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.04);
+    color: var(--text); font-size: 11px; font-weight: 600;
+    cursor: pointer; text-decoration: none;
+    transition: all 0.15s ease; white-space: nowrap;
+  }
+  .act-btn:hover, .act-btn.active {
+    background: rgba(102, 217, 255, 0.16);
+    border-color: var(--cyan); color: #fff;
+  }
+
+  /* Stage Container (Single or Side-by-Side Split) */
+  .stage-container {
     flex: 1;
-  }
-  .tags {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    width: 100%;
+    height: calc(100vh - 48px);
+    position: relative;
+    background: #000;
   }
-  .tag {
-    font-size: 11px;
-    padding: 3px 8px;
-    border-radius: 6px;
-    background: rgba(255,255,255,0.05);
-    color: #b9cde8;
-  }
-  .card-actions {
-    display: flex;
-    gap: 10px;
-    margin-top: 4px;
-  }
-  .card-actions .btn {
+  .pane {
     flex: 1;
-    justify-content: center;
-    padding: 10px 12px;
-  }
-  .btn-primary {
-    background: linear-gradient(135deg, rgba(102,217,255,0.22), rgba(56,232,176,0.18));
-    border-color: rgba(102,217,255,0.45);
-  }
-  #previewOverlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    background: #020409;
+    height: 100%;
+    position: relative;
+    display: flex;
     flex-direction: column;
   }
-  #previewOverlay.open {
-    display: flex;
+  .pane + .pane {
+    border-left: 2px solid var(--border);
   }
-  .preview-bar {
-    height: 46px;
-    background: #080f1e;
+  .pane.hidden {
+    display: none;
+  }
+  .split-header {
+    display: none;
+    height: 30px;
+    background: rgba(8, 16, 30, 0.9);
     border-bottom: 1px solid var(--border);
-    display: flex;
+    padding: 0 10px;
     align-items: center;
     justify-content: space-between;
-    padding: 0 16px;
+    font-size: 11px;
+    color: var(--muted);
   }
-  .preview-tabs {
+  .stage-container.split-mode .split-header {
     display: flex;
-    gap: 6px;
-    overflow-x: auto;
   }
-  #previewFrame {
+  .split-select {
+    background: #0b1629; color: var(--text); border: 1px solid var(--border);
+    border-radius: 5px; padding: 2px 6px; font-size: 11px;
+  }
+  iframe {
     flex: 1;
     width: 100%;
+    height: 100%;
     border: none;
     background: #000;
   }
 </style>
 </head>
 <body>
-  <header>
+
+  <header class="switcher-bar">
     <div class="brand">
-      <div class="brand-badge">YO</div>
-      <div>
-        <h1>yo-synth — Wormhole & Phyllotaxis</h1>
-        <p>6 Standalone Zero-Dependency HTML Audiovisual Instruments · Mac QWERTY (Piano & Spiral 2-Tier) + Web MIDI</p>
+      <div class="brand-logo">YO</div>
+      <span class="brand-title">yo-synth</span>
+    </div>
+
+    <div class="tabs-wrap" id="tabsWrap">
+      <div class="tab-group">
+        <span class="group-label">Wormhole</span>
+        <button class="tab-btn active" data-file="wormhole-1-crystalline.html" onclick="selectInstrument('wormhole-1-crystalline.html')">
+          <span class="dot low"></span>v1 Crystalline
+        </button>
+        <button class="tab-btn" data-file="wormhole-2-harmonic.html" onclick="selectInstrument('wormhole-2-harmonic.html')">
+          <span class="dot med"></span>v2 Harmonic
+        </button>
+        <button class="tab-btn" data-file="wormhole-3-quantum.html" onclick="selectInstrument('wormhole-3-quantum.html')">
+          <span class="dot high"></span>v3 Quantum
+        </button>
+      </div>
+
+      <div class="tab-group">
+        <span class="group-label">Phyllotaxis</span>
+        <button class="tab-btn" data-file="phyllotaxis-1-lattice.html" onclick="selectInstrument('phyllotaxis-1-lattice.html')">
+          <span class="dot low"></span>v1 Voronoi
+        </button>
+        <button class="tab-btn" data-file="phyllotaxis-2-flora.html" onclick="selectInstrument('phyllotaxis-2-flora.html')">
+          <span class="dot med"></span>v2 Flora
+        </button>
+        <button class="tab-btn" data-file="phyllotaxis-3-drift.html" onclick="selectInstrument('phyllotaxis-3-drift.html')">
+          <span class="dot high"></span>v3 Drift
+        </button>
       </div>
     </div>
-    <div class="mode-bar">
-      <button class="btn" onclick="openPreview('wormhole-1-crystalline.html')">Launch Stage Switcher</button>
+
+    <div class="actions">
+      <button class="act-btn" id="prevBtn" onclick="stepInstrument(-1)" title="Previous Instrument">◀</button>
+      <button class="act-btn" id="nextBtn" onclick="stepInstrument(1)" title="Next Instrument">▶</button>
+      <button class="act-btn" id="splitToggleBtn" onclick="toggleSplitMode()">◫ A/B Split</button>
+      <a class="act-btn" id="standaloneLink" href="./wormhole-1-crystalline.html" target="_blank">Standalone ↗</a>
     </div>
   </header>
 
-  <main>
-    <section>
-      <div class="section-head">
-        <h2>1. Wormhole Piano (WebGL2 Dual-Sheet Vector Field & Particles)</h2>
-        <span>Inspired by jeonghopark.de/wormhole · Notes open gravitational portals between sheets</span>
+  <div class="stage-container" id="stageContainer">
+    <div class="pane" id="paneA">
+      <div class="split-header">
+        <span>Deck A (Active QWERTY Focus)</span>
+        <select class="split-select" id="selectA" onchange="selectInstrument(this.value)">
+          <option value="wormhole-1-crystalline.html">Wormhole v1 — Crystalline (Low)</option>
+          <option value="wormhole-2-harmonic.html">Wormhole v2 — Harmonic (Med)</option>
+          <option value="wormhole-3-quantum.html">Wormhole v3 — Quantum (High)</option>
+          <option value="phyllotaxis-1-lattice.html">Phyllotaxis v1 — Voronoi (Low)</option>
+          <option value="phyllotaxis-2-flora.html">Phyllotaxis v2 — Flora (Med)</option>
+          <option value="phyllotaxis-3-drift.html">Phyllotaxis v3 — Drift (High)</option>
+        </select>
       </div>
-      <div class="grid">
-        <div class="card">
-          <span class="entropy-pill low">Iteration 1 · Low Entropy</span>
-          <h3>Wormhole v1 — Crystalline Lattice</h3>
-          <p>Deterministic architectural mapping (Chromatic Arc, Circle-of-Fifths Ring, or Dual Matrix). Clean wireframe hyperboloid throat rings, laminar vector needles, and glassy FM bell harmonics.</p>
-          <div class="tags">
-            <span class="tag">1:1 Spatial Lattice</span>
-            <span class="tag">Hyperboloid Rings</span>
-            <span class="tag">Laminar Flow</span>
-            <span class="tag">Glassy Bell FM</span>
-          </div>
-          <div class="card-actions">
-            <button class="btn btn-primary" onclick="openPreview('wormhole-1-crystalline.html')">Play in Stage</button>
-            <a class="btn" href="./wormhole-1-crystalline.html" target="_blank">Open Standalone ↗</a>
-          </div>
-        </div>
-
-        <div class="card">
-          <span class="entropy-pill med">Iteration 2 · Medium Entropy</span>
-          <h3>Wormhole v2 — Harmonic Drift</h3>
-          <p>Organic resonant field where held consonant intervals (5ths, 3rds, octaves) gravitate toward each other and braid luminous particle streams between sheets. Vortex throat swirl & flux-driven synth pad.</p>
-          <div class="tags">
-            <span class="tag">Consonant Attraction</span>
-            <span class="tag">Braided Streams</span>
-            <span class="tag">Vortex Curl</span>
-            <span class="tag">Flux-Modulated Pad</span>
-          </div>
-          <div class="card-actions">
-            <button class="btn btn-primary" onclick="openPreview('wormhole-2-harmonic.html')">Play in Stage</button>
-            <a class="btn" href="./wormhole-2-harmonic.html" target="_blank">Open Standalone ↗</a>
-          </div>
-        </div>
-
-        <div class="card">
-          <span class="entropy-pill high">Iteration 3 · High Entropy</span>
-          <h3>Wormhole v3 — Quantum Rift</h3>
-          <p>High-turbulence spacetime fabric. Pressing notes tears open portals and spawns sympathetic overtone micro-rifts (2f, 3f, 5f) with curl-noise eddies, dynamic polarity flips, and release shockwaves.</p>
-          <div class="tags">
-            <span class="tag">Overtone Micro-Rifts</span>
-            <span class="tag">Curl-Noise Turbulence</span>
-            <span class="tag">Release Shockwaves</span>
-            <span class="tag">Plasma FM Synth</span>
-          </div>
-          <div class="card-actions">
-            <button class="btn btn-primary" onclick="openPreview('wormhole-3-quantum.html')">Play in Stage</button>
-            <a class="btn" href="./wormhole-3-quantum.html" target="_blank">Open Standalone ↗</a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section>
-      <div class="section-head ptaxis">
-        <h2>2. Phyllotaxis Spiral (Vogel Golden-Angle Microtonal N-TET Remake)</h2>
-        <span>Remake of shih1/spiral · Fills the 2D space between notes via r = c√n, θ = n·137.508°</span>
-      </div>
-      <div class="grid">
-        <div class="card">
-          <span class="entropy-pill low">Iteration 1 · Low Entropy</span>
-          <h3>Phyllotaxis v1 — Botanical Lattice</h3>
-          <p>Exact 2D Voronoi cell tessellation around every Vogel seed fills 100% of the plane between notes with zero dead space. Includes Fibonacci parastichy guides, N-TET chord convex hull, and pure poly-synth.</p>
-          <div class="tags">
-            <span class="tag">Voronoi Tessellation</span>
-            <span class="tag">Fibonacci Parastichies</span>
-            <span class="tag">31-Chord Detector</span>
-            <span class="tag">12–53 TET</span>
-          </div>
-          <div class="card-actions">
-            <button class="btn btn-primary" onclick="openPreview('phyllotaxis-1-lattice.html')">Play in Stage</button>
-            <a class="btn" href="./phyllotaxis-1-lattice.html" target="_blank">Open Standalone ↗</a>
-          </div>
-        </div>
-
-        <div class="card">
-          <span class="entropy-pill med">Iteration 2 · Medium Entropy</span>
-          <h3>Phyllotaxis v2 — Resonant Flora</h3>
-          <p>Packs hundreds of interstitial micro-florets into the gaps between playable notes. Playing notes sends elastic spring ripples across neighbor florets that bloom and glow by harmonic consonance.</p>
-          <div class="tags">
-            <span class="tag">Interstitial Micro-Florets</span>
-            <span class="tag">Spring Wave Physics</span>
-            <span class="tag">Consonance Bloom</span>
-            <span class="tag">Unison Shimmer</span>
-          </div>
-          <div class="card-actions">
-            <button class="btn btn-primary" onclick="openPreview('phyllotaxis-2-flora.html')">Play in Stage</button>
-            <a class="btn" href="./phyllotaxis-2-flora.html" target="_blank">Open Standalone ↗</a>
-          </div>
-        </div>
-
-        <div class="card">
-          <span class="entropy-pill high">Iteration 3 · High Entropy</span>
-          <h3>Phyllotaxis v3 — Divergence Drift</h3>
-          <p>Dynamic divergence angle α drifts through golden/rational lock-ins creating hypnotic moiré parastichy waves, while 2,500 bioluminescent pollen particles fill the interstitial space with continuous microtonal glissando.</p>
-          <div class="tags">
-            <span class="tag">Dynamic α Moiré Drift</span>
-            <span class="tag">2.5k Pollen Swarm</span>
-            <span class="tag">Microtonal Glissando</span>
-            <span class="tag">Angle-Coupled FM</span>
-          </div>
-          <div class="card-actions">
-            <button class="btn btn-primary" onclick="openPreview('phyllotaxis-3-drift.html')">Play in Stage</button>
-            <a class="btn" href="./phyllotaxis-3-drift.html" target="_blank">Open Standalone ↗</a>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <div id="previewOverlay">
-    <div class="preview-bar">
-      <div class="preview-tabs" id="tabBar">
-        <button class="btn" data-src="wormhole-1-crystalline.html" onclick="openPreview('wormhole-1-crystalline.html')">Wormhole 1 · Low</button>
-        <button class="btn" data-src="wormhole-2-harmonic.html" onclick="openPreview('wormhole-2-harmonic.html')">Wormhole 2 · Med</button>
-        <button class="btn" data-src="wormhole-3-quantum.html" onclick="openPreview('wormhole-3-quantum.html')">Wormhole 3 · High</button>
-        <button class="btn" data-src="phyllotaxis-1-lattice.html" onclick="openPreview('phyllotaxis-1-lattice.html')">Phyllotaxis 1 · Low</button>
-        <button class="btn" data-src="phyllotaxis-2-flora.html" onclick="openPreview('phyllotaxis-2-flora.html')">Phyllotaxis 2 · Med</button>
-        <button class="btn" data-src="phyllotaxis-3-drift.html" onclick="openPreview('phyllotaxis-3-drift.html')">Phyllotaxis 3 · High</button>
-      </div>
-      <div style="display:flex;gap:8px;">
-        <a id="openNewTabBtn" class="btn" href="#" target="_blank">Standalone Tab ↗</a>
-        <button class="btn" onclick="closePreview()">✕ Back to Grid</button>
-      </div>
+      <iframe id="frameA" src="./wormhole-1-crystalline.html" allow="midi; autoplay"></iframe>
     </div>
-    <iframe id="previewFrame" allow="midi; autoplay"></iframe>
+
+    <div class="pane hidden" id="paneB">
+      <div class="split-header">
+        <span>Deck B (Comparison View)</span>
+        <select class="split-select" id="selectB" onchange="setDeckB(this.value)">
+          <option value="wormhole-1-crystalline.html">Wormhole v1 — Crystalline (Low)</option>
+          <option value="wormhole-2-harmonic.html">Wormhole v2 — Harmonic (Med)</option>
+          <option value="wormhole-3-quantum.html">Wormhole v3 — Quantum (High)</option>
+          <option value="phyllotaxis-1-lattice.html" selected>Phyllotaxis v1 — Voronoi (Low)</option>
+          <option value="phyllotaxis-2-flora.html">Phyllotaxis v2 — Flora (Med)</option>
+          <option value="phyllotaxis-3-drift.html">Phyllotaxis v3 — Drift (High)</option>
+        </select>
+      </div>
+      <iframe id="frameB" src="about:blank" allow="midi; autoplay"></iframe>
+    </div>
   </div>
 
   <script>
-    const overlay = document.getElementById('previewOverlay');
-    const frame = document.getElementById('previewFrame');
-    const newTabBtn = document.getElementById('openNewTabBtn');
-    const tabs = document.querySelectorAll('#tabBar .btn');
+    const FILES = [
+      'wormhole-1-crystalline.html',
+      'wormhole-2-harmonic.html',
+      'wormhole-3-quantum.html',
+      'phyllotaxis-1-lattice.html',
+      'phyllotaxis-2-flora.html',
+      'phyllotaxis-3-drift.html'
+    ];
 
-    function openPreview(file) {
-      overlay.classList.add('open');
-      frame.src = './' + file;
-      newTabBtn.href = './' + file;
-      tabs.forEach(b => b.classList.toggle('active', b.dataset.src === file));
-      setTimeout(() => frame.contentWindow && frame.contentWindow.focus(), 120);
+    let currentFile = FILES[0];
+    let splitMode = false;
+
+    const frameA = document.getElementById('frameA');
+    const frameB = document.getElementById('frameB');
+    const paneB = document.getElementById('paneB');
+    const stageContainer = document.getElementById('stageContainer');
+    const splitToggleBtn = document.getElementById('splitToggleBtn');
+    const standaloneLink = document.getElementById('standaloneLink');
+    const selectA = document.getElementById('selectA');
+    const selectB = document.getElementById('selectB');
+    const tabBtns = document.querySelectorAll('.tab-btn');
+
+    function focusActiveFrame() {
+      setTimeout(() => {
+        try {
+          frameA.focus();
+          if (frameA.contentWindow) frameA.contentWindow.focus();
+        } catch (e) {}
+      }, 60);
     }
-    function closePreview() {
-      overlay.classList.remove('open');
-      frame.src = 'about:blank';
+
+    frameA.addEventListener('load', focusActiveFrame);
+
+    function selectInstrument(file) {
+      currentFile = file;
+      frameA.src = './' + file;
+      standaloneLink.href = './' + file;
+      selectA.value = file;
+      tabBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.file === file);
+      });
+      focusActiveFrame();
     }
+
+    function stepInstrument(dir) {
+      const idx = FILES.indexOf(currentFile);
+      const nextIdx = (idx + dir + FILES.length) % FILES.length;
+      selectInstrument(FILES[nextIdx]);
+    }
+
+    function toggleSplitMode() {
+      splitMode = !splitMode;
+      stageContainer.classList.toggle('split-mode', splitMode);
+      paneB.classList.toggle('hidden', !splitMode);
+      splitToggleBtn.classList.toggle('active', splitMode);
+      if (splitMode) {
+        frameB.src = './' + selectB.value;
+      } else {
+        frameB.src = 'about:blank';
+      }
+      focusActiveFrame();
+    }
+
+    function setDeckB(file) {
+      if (splitMode) {
+        frameB.src = './' + file;
+      }
+    }
+
+    // Forward any keyboard events on the parent bar directly into the active instrument iframe
+    // so QWERTY playing works immediately after clicking a tab without clicking the canvas first.
+    ['keydown', 'keyup'].forEach(type => {
+      window.addEventListener(type, (e) => {
+        if (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT')) return;
+        try {
+          if (frameA.contentWindow) {
+            const cloned = new KeyboardEvent(type, {
+              key: e.key,
+              code: e.code,
+              keyCode: e.keyCode,
+              which: e.which,
+              shiftKey: e.shiftKey,
+              ctrlKey: e.ctrlKey,
+              altKey: e.altKey,
+              metaKey: e.metaKey,
+              repeat: e.repeat,
+              bubbles: true,
+              cancelable: true
+            });
+            frameA.contentWindow.dispatchEvent(cloned);
+            focusActiveFrame();
+          }
+        } catch (err) {}
+      });
+    });
   </script>
 </body>
 </html>
