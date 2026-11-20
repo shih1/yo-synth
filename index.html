@@ -188,13 +188,13 @@
       <div class="tab-group">
         <span class="group-label">Phyllotaxis</span>
         <button class="tab-btn" data-file="phyllotaxis-1-lattice.html" onclick="selectInstrument('phyllotaxis-1-lattice.html')">
-          <span class="dot low"></span>v1 Voronoi
+          <span class="dot low"></span>v1 Spiral Studio
         </button>
         <button class="tab-btn" data-file="phyllotaxis-2-flora.html" onclick="selectInstrument('phyllotaxis-2-flora.html')">
-          <span class="dot med"></span>v2 Flora
+          <span class="dot med"></span>v2 Jagi LED
         </button>
         <button class="tab-btn" data-file="phyllotaxis-3-drift.html" onclick="selectInstrument('phyllotaxis-3-drift.html')">
-          <span class="dot high"></span>v3 Drift
+          <span class="dot high"></span>v3 3D Tower &amp; Drift
         </button>
       </div>
     </div>
@@ -212,12 +212,12 @@
       <div class="split-header">
         <span>Deck A (Active QWERTY Focus)</span>
         <select class="split-select" id="selectA" onchange="selectInstrument(this.value)">
-          <option value="wormhole-1-crystalline.html">Wormhole v1 — Crystalline (Low)</option>
-          <option value="wormhole-2-harmonic.html">Wormhole v2 — Harmonic (Med)</option>
-          <option value="wormhole-3-quantum.html">Wormhole v3 — Quantum (High)</option>
-          <option value="phyllotaxis-1-lattice.html">Phyllotaxis v1 — Voronoi (Low)</option>
-          <option value="phyllotaxis-2-flora.html">Phyllotaxis v2 — Flora (Med)</option>
-          <option value="phyllotaxis-3-drift.html">Phyllotaxis v3 — Drift (High)</option>
+          <option value="wormhole-1-crystalline.html">Wormhole v1 — Crystalline (Low · 65k GPU FBO)</option>
+          <option value="wormhole-2-harmonic.html">Wormhole v2 — Harmonic (Med · 65k GPU FBO)</option>
+          <option value="wormhole-3-quantum.html">Wormhole v3 — Quantum (High · 82k GPU FBO)</option>
+          <option value="phyllotaxis-1-lattice.html">Phyllotaxis v1 — Work-Laptop Spiral Studio + Jagi Voronoi (Low)</option>
+          <option value="phyllotaxis-2-flora.html">Phyllotaxis v2 — Jagi 90-LED OrganicVibe Hardware Display (Med)</option>
+          <option value="phyllotaxis-3-drift.html">Phyllotaxis v3 — 3D Spiral Tower + WaveView + Drift (High)</option>
         </select>
       </div>
       <iframe id="frameA" src="./wormhole-1-crystalline.html" allow="midi; autoplay"></iframe>
@@ -227,12 +227,12 @@
       <div class="split-header">
         <span>Deck B (Comparison View)</span>
         <select class="split-select" id="selectB" onchange="setDeckB(this.value)">
-          <option value="wormhole-1-crystalline.html">Wormhole v1 — Crystalline (Low)</option>
-          <option value="wormhole-2-harmonic.html">Wormhole v2 — Harmonic (Med)</option>
-          <option value="wormhole-3-quantum.html">Wormhole v3 — Quantum (High)</option>
-          <option value="phyllotaxis-1-lattice.html" selected>Phyllotaxis v1 — Voronoi (Low)</option>
-          <option value="phyllotaxis-2-flora.html">Phyllotaxis v2 — Flora (Med)</option>
-          <option value="phyllotaxis-3-drift.html">Phyllotaxis v3 — Drift (High)</option>
+          <option value="wormhole-1-crystalline.html">Wormhole v1 — Crystalline (Low · 65k GPU FBO)</option>
+          <option value="wormhole-2-harmonic.html">Wormhole v2 — Harmonic (Med · 65k GPU FBO)</option>
+          <option value="wormhole-3-quantum.html">Wormhole v3 — Quantum (High · 82k GPU FBO)</option>
+          <option value="phyllotaxis-1-lattice.html" selected>Phyllotaxis v1 — Work-Laptop Spiral Studio + Jagi Voronoi (Low)</option>
+          <option value="phyllotaxis-2-flora.html">Phyllotaxis v2 — Jagi 90-LED OrganicVibe Hardware Display (Med)</option>
+          <option value="phyllotaxis-3-drift.html">Phyllotaxis v3 — 3D Spiral Tower + WaveView + Drift (High)</option>
         </select>
       </div>
       <iframe id="frameB" src="about:blank" allow="midi; autoplay"></iframe>

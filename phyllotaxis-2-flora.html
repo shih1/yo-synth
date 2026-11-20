@@ -3,84 +3,169 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Phyllotaxis v2 — Resonant Flora (Medium Entropy)</title>
+<title>Phyllotaxis v2 — Jagi Audio-Reactive LED Display & Microtonal Spiral Synth (Medium Entropy)</title>
 <style>
   :root {
-    --bg: #020806;
-    --panel: rgba(8, 22, 18, 0.85);
-    --border: rgba(82, 255, 168, 0.28);
-    --emerald: #52ffa8;
+    --bg: #0c0a09;
+    --panel: rgba(20, 17, 15, 0.88);
+    --border: rgba(255, 145, 56, 0.28);
+    --amber: #ff9138;
+    --crimson: #ff3366;
+    --teal: #2dd4bf;
     --gold: #ffd166;
-    --text: #ebfff5;
-    --muted: #82b89e;
+    --text: #f7f3eb;
+    --muted: #b5a695;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; color: var(--text); }
-  canvas#ptCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(circle at 50% 50%, #1c1613 0%, #090707 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    color: var(--text);
+  }
+  canvas#ptCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: pointer;
+  }
 
   .hud-top {
-    position: fixed; top: 14px; left: 16px; right: 16px; z-index: 20;
-    display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
+    position: fixed; top: 12px; left: 14px; right: 14px; z-index: 20;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none; gap: 12px;
   }
-  .title-card {
+  .left-stack {
+    display: flex; flex-direction: column; gap: 8px; max-width: 470px;
+    pointer-events: none;
+  }
+  .title-card, .audio-card {
     pointer-events: auto;
     background: var(--panel); border: 1px solid var(--border);
-    backdrop-filter: blur(12px); border-radius: 12px; padding: 10px 14px;
-    display: flex; flex-direction: column; gap: 4px;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.55);
+    backdrop-filter: blur(14px); border-radius: 12px; padding: 10px 14px;
+    display: flex; flex-direction: column; gap: 5px;
+    box-shadow: 0 10px 34px rgba(0,0,0,0.65);
   }
-  .title-row { display: flex; align-items: center; gap: 8px; }
+  .title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .pill {
     font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
     padding: 2px 8px; border-radius: 999px;
-    background: rgba(82, 255, 168, 0.16); color: var(--emerald); border: 1px solid rgba(82, 255, 168, 0.45);
+    background: rgba(255, 145, 56, 0.16); color: var(--amber);
+    border: 1px solid rgba(255, 145, 56, 0.45);
+  }
+  .pill.chord-badge {
+    background: rgba(45, 212, 191, 0.16); color: var(--teal);
+    border-color: rgba(45, 212, 191, 0.5);
+    font-family: ui-monospace, SFMono-Regular, monospace;
   }
   .title-card h1 { font-size: 14px; font-weight: 700; color: #fff; }
-  .title-card p { font-size: 11px; color: var(--muted); }
-  .status-line { font-size: 11px; color: var(--emerald); font-family: ui-monospace, SFMono-Regular, monospace; margin-top: 2px; }
+  .title-card p { font-size: 11px; color: var(--muted); line-height: 1.35; }
+  .status-line {
+    font-size: 11px; color: var(--amber);
+    font-family: ui-monospace, SFMono-Regular, monospace;
+  }
 
-  .settings-wrap { pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  /* Hardware Controls Bar & 6-Band AudioFeatures Meters */
+  .hw-row {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px;
+  }
+  .hw-btn {
+    background: rgba(255, 145, 56, 0.13); border: 1px solid rgba(255, 145, 56, 0.38);
+    color: var(--text); padding: 4px 9px; border-radius: 7px;
+    font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.12s;
+  }
+  .hw-btn:hover { background: rgba(255, 145, 56, 0.25); }
+  .hw-btn.active {
+    background: rgba(255, 145, 56, 0.34); color: #fff;
+    border-color: var(--amber); box-shadow: 0 0 10px rgba(255, 145, 56, 0.35);
+  }
+  .hw-btn.teal.active {
+    background: rgba(45, 212, 191, 0.28); color: #fff;
+    border-color: var(--teal); box-shadow: 0 0 10px rgba(45, 212, 191, 0.35);
+  }
+
+  .bands-header {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .legend-dots { display: flex; gap: 8px; font-size: 9px; }
+  .legend-dots span { display: inline-flex; align-items: center; gap: 3px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+
+  .bands-grid {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px;
+    padding-top: 3px;
+  }
+  .band-col {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .band-bars {
+    width: 100%; height: 42px; background: rgba(0,0,0,0.45);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 5px;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    padding: 2px; gap: 2px; overflow: hidden;
+  }
+  .b-bar {
+    flex: 1; height: 2%; border-radius: 2px 2px 0 0;
+    transition: height 0.04s linear;
+  }
+  .b-bar.b-raw { background: #ff9138; }
+  .b-bar.b-tr  { background: #38bdf8; }
+  .b-bar.b-sus { background: #2dd4bf; }
+  .b-bar.b-sup { background: #e879f9; }
+  .band-lbl {
+    font-size: 9px; color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, monospace;
+  }
+
+  /* Settings Panel */
+  .settings-wrap {
+    pointer-events: auto; display: flex; flex-direction: column;
+    align-items: flex-end; gap: 8px;
+  }
   .toggle-btn {
-    background: var(--panel); border: 1px solid var(--border); color: var(--emerald);
-    padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    background: var(--panel); border: 1px solid var(--border); color: var(--amber);
+    padding: 7px 13px; border-radius: 10px; font-size: 12px; font-weight: 600;
     cursor: pointer; backdrop-filter: blur(10px);
   }
   .settings-panel {
-    width: 320px; max-height: calc(100vh - 90px); overflow-y: auto;
+    width: 336px; max-height: calc(100vh - 96px); overflow-y: auto;
     background: var(--panel); border: 1px solid var(--border);
-    backdrop-filter: blur(12px); border-radius: 12px; padding: 14px;
-    display: flex; flex-direction: column; gap: 11px;
-    box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+    backdrop-filter: blur(14px); border-radius: 12px; padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 9px;
+    box-shadow: 0 12px 42px rgba(0,0,0,0.7);
   }
   .settings-panel.collapsed { display: none; }
   .sec-title {
     font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
-    color: var(--emerald); border-bottom: 1px solid rgba(82, 255, 168, 0.18); padding-bottom: 4px;
+    color: var(--amber); border-bottom: 1px solid rgba(255, 145, 56, 0.2);
+    padding-bottom: 3px; margin-top: 2px;
   }
-  .ctrl { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl { display: flex; flex-direction: column; gap: 3px; }
   .ctrl-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--text); }
-  .ctrl-val { color: var(--emerald); font-family: ui-monospace, monospace; }
+  .ctrl-val { color: var(--amber); font-family: ui-monospace, monospace; }
   input[type="range"] {
     -webkit-appearance: none; appearance: none; width: 100%; height: 4px;
-    background: rgba(82, 255, 168, 0.2); border-radius: 2px; outline: none;
+    background: rgba(255, 145, 56, 0.22); border-radius: 2px; outline: none;
   }
   input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%;
-    background: var(--emerald); cursor: pointer; box-shadow: 0 0 8px var(--emerald);
+    background: var(--amber); cursor: pointer; box-shadow: 0 0 8px var(--amber);
   }
-  .seg-group { display: flex; flex-wrap: wrap; gap: 4px; background: rgba(0,0,0,0.35); padding: 3px; border-radius: 8px; border: 1px solid rgba(82,255,168,0.18); }
+  .seg-group {
+    display: flex; flex-wrap: wrap; gap: 3px; background: rgba(0,0,0,0.4);
+    padding: 3px; border-radius: 8px; border: 1px solid rgba(255,145,56,0.18);
+  }
   .seg-btn {
-    flex: 1; min-width: 48px; background: transparent; border: none; color: var(--muted);
-    padding: 5px 6px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;
+    flex: 1; min-width: 44px; background: transparent; border: none; color: var(--muted);
+    padding: 4px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 600; cursor: pointer;
   }
-  .seg-btn.active { background: rgba(82, 255, 168, 0.24); color: #fff; }
+  .seg-btn.active { background: rgba(255, 145, 56, 0.28); color: #fff; }
   .chk-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
-  .chk-row input { accent-color: var(--emerald); cursor: pointer; }
+  .chk-row input { accent-color: var(--amber); cursor: pointer; }
 
   .footer-hint {
-    position: fixed; bottom: 12px; left: 16px; z-index: 20;
+    position: fixed; bottom: 10px; left: 14px; z-index: 20;
     background: var(--panel); border: 1px solid var(--border);
-    backdrop-filter: blur(10px); border-radius: 10px; padding: 7px 12px;
+    backdrop-filter: blur(10px); border-radius: 10px; padding: 6px 12px;
     font-size: 11px; color: var(--muted); pointer-events: none;
   }
 </style>
@@ -89,618 +174,1884 @@
 <canvas id="ptCanvas"></canvas>
 
 <div class="hud-top">
-  <div class="title-card">
-    <div class="title-row">
-      <span class="pill">Phyllotaxis v2 · Medium Entropy</span>
-      <h1>Resonant Flora (Interstitial Sympathy & Spring Bloom)</h1>
+  <div class="left-stack">
+    <div class="title-card">
+      <div class="title-row">
+        <span class="pill">Phyllotaxis v2 · Jagi Firmware + Microtonal Synth</span>
+        <span class="pill chord-badge" id="chordBadge">CHORD: —</span>
+      </div>
+      <h1>Phyllotaxis Audio-Reactive Voronoi LED Sculpture & N-TET Synth</h1>
+      <p>Exact port of Jagi Natarajan's 90-LED Voronoi Mulberry-Paper Display (<code>sketches.rs</code> <code>OrganicVibe</code> + 6-band FFT <code>AudioProcessor</code>) fused with the work-laptop polyphonic synth.</p>
+      <div class="status-line" id="statusLine">Play QWERTY or click Voronoi LED cells · Toggle Neon Drum Groove for hands-free LED dance</div>
+      <div class="hw-row">
+        <button class="hw-btn teal" id="btnGroove" title="Built-in Jon Hopkins 'Neon Pattern Drum' inspired generative microtonal groove">▶ Neon Drum Groove</button>
+        <button class="hw-btn" id="btnMic" title="Feed live microphone audio into Jagi's 6-band FFT AudioProcessor">🎤 Mic Input</button>
+        <button class="hw-btn" id="btnHwPress" title="Hardware encoder button release: cycles OrganicVibe palette & reverses pulse_dir">⦿ Palette Button (<span id="palIdxLbl">P1</span>)</button>
+        <button class="hw-btn" id="btnEncLeft" title="Rotary encoder CCW detent">⟲</button>
+        <button class="hw-btn" id="btnEncRight" title="Rotary encoder CW detent">⟳</button>
+      </div>
     </div>
-    <p>Hundreds of interstitial micro-florets fill the space between notes and ripple with harmonic consonance</p>
-    <div class="status-line" id="statusLine">Play notes via QWERTY or mouse to send sympathetic bloom waves across interstitial florets</div>
+
+    <div class="audio-card">
+      <div class="bands-header">
+        <span>ESP32 6-Band FFT AudioProcessor (<code>audio.rs</code>)</span>
+        <div class="legend-dots">
+          <span><i class="dot" style="background:#ff9138"></i>Band</span>
+          <span><i class="dot" style="background:#38bdf8"></i>Transient</span>
+          <span><i class="dot" style="background:#2dd4bf"></i>Sustain</span>
+          <span><i class="dot" style="background:#e879f9"></i>SuperSus</span>
+        </div>
+      </div>
+      <div class="bands-grid" id="bandsGrid"></div>
+    </div>
   </div>
 
   <div class="settings-wrap">
-    <button class="toggle-btn" id="toggleSettingsBtn">⚙ Tuning, Layout & Flora</button>
+    <button class="toggle-btn" id="panelToggle">⚙ Display & Synth Controls</button>
     <div class="settings-panel" id="settingsPanel">
-      <div class="sec-title">Keyboard Input Layout</div>
+      <div class="sec-title">Jagi Hardware Display & Sketch Mode</div>
       <div class="ctrl">
-        <div class="seg-group" id="layoutToggle">
-          <button class="seg-btn active" data-layout="spiral">Spiral 2-Tier (Z..M / Q..=)</button>
-          <button class="seg-btn" data-layout="piano">Piano Chromatic</button>
+        <div class="ctrl-head"><span>Firmware Sketch</span></div>
+        <div class="seg-group" id="sketchGroup">
+          <button class="seg-btn active" data-sketch="hybrid">OrganicVibe + Sympathy</button>
+          <button class="seg-btn" data-sketch="organic">Pure OrganicVibe</button>
+          <button class="seg-btn" data-sketch="rainbow">Rainbow Spiral</button>
         </div>
       </div>
 
-      <div class="sec-title">Interstitial Space-Filling & Sympathy</div>
       <div class="ctrl">
-        <div class="ctrl-head"><span>Interstitial Filler Density</span><span class="ctrl-val" id="valDensity">7x Sub-Florets</span></div>
-        <input type="range" id="slDensity" min="2" max="12" step="1" value="7" />
-      </div>
-      <div class="ctrl">
-        <div class="ctrl-head"><span>Spring Wave Ripple Strength</span><span class="ctrl-val" id="valRipple">1.45</span></div>
-        <input type="range" id="slRipple" min="0.2" max="3.0" step="0.05" value="1.45" />
-      </div>
-      <div class="ctrl">
-        <div class="ctrl-head"><span>Organic Angle Breathing</span><span class="ctrl-val" id="valSway">0.08°</span></div>
-        <input type="range" id="slSway" min="0.0" max="0.35" step="0.01" value="0.08" />
-      </div>
-      <div class="chk-row"><span>Harmonic Mycelium Filaments</span><input type="checkbox" id="chkFilaments" checked /></div>
-      <div class="chk-row"><span>Sympathetic Overtone Shimmer</span><input type="checkbox" id="chkShimmer" checked /></div>
-
-      <div class="sec-title">Microtonal N-TET Tuning</div>
-      <div class="ctrl">
-        <div class="ctrl-head"><span>Divisions per Octave (N-TET)</span><span class="ctrl-val" id="valDiv">12-TET</span></div>
-        <input type="range" id="slDiv" min="5" max="53" step="1" value="12" />
-        <div class="seg-group" id="tetPresets" style="margin-top:3px;">
-          <button class="seg-btn active" data-tet="12">12</button>
-          <button class="seg-btn" data-tet="19">19</button>
-          <button class="seg-btn" data-tet="24">24</button>
-          <button class="seg-btn" data-tet="31">31</button>
-          <button class="seg-btn" data-tet="53">53</button>
+        <div class="ctrl-head"><span>Voronoi LED Cell Topology</span></div>
+        <div class="seg-group" id="topoGroup">
+          <button class="seg-btn active" data-topo="hw90">90-LED LUT (util.rs)</button>
+          <button class="seg-btn" data-topo="voronoi130">130-Cell Jagi Gen</button>
+          <button class="seg-btn" data-topo="voronoi190">190-Cell Dense</button>
         </div>
       </div>
+
       <div class="ctrl">
-        <div class="ctrl-head"><span>Octaves</span><span class="ctrl-val" id="valOct">4</span></div>
-        <input type="range" id="slOct" min="2" max="6" step="1" value="4" />
+        <div class="ctrl-head"><span>CadQuery Wall Thickness (<code>offset2D</code>)</span><span class="ctrl-val" id="wallVal">3.2 mm</span></div>
+        <input type="range" id="wallSlider" min="1.0" max="7.5" step="0.2" value="3.2" />
       </div>
 
-      <div class="sec-title">Unison Synth Engine</div>
-      <div class="ctrl">
-        <div class="ctrl-head"><span>Unison Voices & Detune</span><span class="ctrl-val" id="valDetune">14 cents</span></div>
-        <input type="range" id="slDetune" min="0" max="40" step="1" value="14" />
+      <div class="chk-row">
+        <span>Mulberry Paper Fibrous Diffuser</span>
+        <input type="checkbox" id="chkPaper" checked />
       </div>
+      <div class="chk-row">
+        <span>Hardware <code>GAMMA8</code> LUT Curve</span>
+        <input type="checkbox" id="chkGamma" />
+      </div>
+      <div class="chk-row">
+        <span>Show Note / Key Labels on Cells</span>
+        <input type="checkbox" id="chkLabels" checked />
+      </div>
+
+      <div class="sec-title">Microtonal Tuning & QWERTY Layout</div>
       <div class="ctrl">
-        <div class="ctrl-head"><span>Release Bloom Decay</span><span class="ctrl-val" id="valRelease">1.8s</span></div>
-        <input type="range" id="slRelease" min="0.3" max="4.5" step="0.1" value="1.8" />
+        <div class="ctrl-head"><span>N-TET Divisions</span></div>
+        <div class="seg-group" id="tetGroup">
+          <button class="seg-btn active" data-tet="12">12-TET</button>
+          <button class="seg-btn" data-tet="19">19-TET</button>
+          <button class="seg-btn" data-tet="24">24-TET</button>
+          <button class="seg-btn" data-tet="31">31-TET</button>
+          <button class="seg-btn" data-tet="53">53-TET</button>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Mac QWERTY Layout</span></div>
+        <div class="seg-group" id="qwertyGroup">
+          <button class="seg-btn active" data-qwerty="spiral">Spiral 2-Tier (Z..M / Q..=)</button>
+          <button class="seg-btn" data-qwerty="piano">Piano (A W S E D F...)</button>
+        </div>
+      </div>
+
+      <div class="sec-title">Work-Laptop Synth Engine (useSynthFX)</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>PeriodicWave Morph (Sine→Tri→Saw→Sq)</span><span class="ctrl-val" id="waveVal">0.42 (Tri-Saw)</span></div>
+        <input type="range" id="waveSlider" min="0" max="1" step="0.01" value="0.42" />
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Unison Voices & Detune</span><span class="ctrl-val" id="uniVal">4v · 14¢</span></div>
+        <div style="display:flex; gap:6px;">
+          <input type="range" id="uniVoicesSlider" min="1" max="8" step="1" value="4" title="Unison Voices" />
+          <input type="range" id="uniDetuneSlider" min="0" max="50" step="1" value="14" title="Unison Detune (cents)" />
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Filter Cutoff & Resonance (Q)</span><span class="ctrl-val" id="filtVal">2400Hz · Q 3.5</span></div>
+        <div style="display:flex; gap:6px;">
+          <input type="range" id="cutoffSlider" min="120" max="12000" step="20" value="2400" title="Filter Cutoff Hz" />
+          <input type="range" id="qSlider" min="0.5" max="14" step="0.5" value="3.5" title="Filter Q" />
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Filter Env Amount & Soft-Clip Drive</span><span class="ctrl-val" id="driveVal">+2600Hz · Drv 1.2</span></div>
+        <div style="display:flex; gap:6px;">
+          <input type="range" id="fEnvSlider" min="-3000" max="6000" step="100" value="2600" title="Filter Envelope Amount Hz" />
+          <input type="range" id="driveSlider" min="0" max="8" step="0.2" value="1.2" title="Soft-Clipping Drive" />
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><span>ADSR Preset</span></div>
+        <div class="seg-group" id="adsrGroup">
+          <button class="seg-btn active" data-adsr="neon">Neon Drum</button>
+          <button class="seg-btn" data-adsr="pluck">Pluck</button>
+          <button class="seg-btn" data-adsr="pad">Flora Pad</button>
+          <button class="seg-btn" data-adsr="brass">Warm Brass</button>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
-<div class="footer-hint" id="footerHint">
-  <b>Spiral 2-Tier QWERTY</b>: Lower [Z..M , . / A..'] · Upper [Q..P [ ] \ 1..=] · Space = Sustain · Click/drag across florets
+<div class="footer-hint">
+  QWERTY: <strong id="keyHintTxt">Z..M (Oct 3) · A..L (Oct 4) · Q..P (Oct 5) · 1..= (Oct 6)</strong> · Click/Drag Voronoi cells · Spacebar toggles Neon Drum Groove
 </div>
 
 <script>
 (() => {
-  // ============================================================================
-  // 1. MEDIUM ENTROPY: INTERSTITIAL SUB-FLORETS & HARMONIC SYMPATHY WAVES
-  // ============================================================================
-  const SPIRAL_LOWER = ['z','x','c','v','b','n','m',',','.','/','a','s','d','f','g','h','j','k','l',';',"'"];
-  const SPIRAL_UPPER = ['q','w','e','r','t','y','u','i','o','p','[',']','\\','1','2','3','4','5','6','7','8','9','0','-','='];
-  const PIANO_QWERTY = ['a','w','s','e','d','f','t','g','y','h','u','j','k','o','l','p',';',"'"];
-
-  const cfg = {
-    layout: 'spiral',
-    divisions: 12,
-    octaves: 4,
-    baseAngleDeg: 137.507764,
-    baseFreq: 130.81,
-    subDensity: 7,     // 7 sub-florets packed between each playable note seed!
-    rippleStrength: 1.45,
-    angleSway: 0.08,
-    showFilaments: true,
-    sympatheticShimmer: true,
-    detuneCents: 14,
-    releaseTime: 1.8,
-    sustainPedal: false
-  };
-
+  const TAU = Math.PI * 2;
+  const GOLDEN_RATIO = 1.6180339887;
   const canvas = document.getElementById('ptCanvas');
   const ctx = canvas.getContext('2d');
 
-  let noteSeeds = [];
-  let subFlorets = [];
-  const ripples = []; // { x, y, radius, amp, hue, freq }
+  // =========================================================================
+  // 1. EXACT CONSTANTS & LUT FROM esp32_phyllotaxis/src/util.rs
+  // =========================================================================
+  const NUM_LEDS = 90;
+  const GAMMA8 = new Uint8Array([
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2,
+    2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5, 5, 5,
+    5, 6, 6, 6, 6, 7, 7, 7, 7, 8, 8, 8, 9, 9, 9, 10,
+    10, 10, 11, 11, 11, 12, 12, 13, 13, 13, 14, 14, 15, 15, 16, 16,
+    17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 24, 24, 25,
+    25, 26, 27, 27, 28, 29, 29, 30, 31, 32, 32, 33, 34, 35, 35, 36,
+    37, 38, 39, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 50,
+    51, 52, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 66, 67, 68,
+    69, 70, 72, 73, 74, 75, 77, 78, 79, 81, 82, 83, 85, 86, 87, 89,
+    90, 92, 93, 95, 96, 98, 99,101,102,104,105,107,109,110,112,114,
+    115,117,119,120,122,124,126,127,129,131,133,135,137,138,140,142,
+    144,146,148,150,152,154,156,158,160,162,164,167,169,171,173,175,
+    177,180,182,184,186,189,191,193,196,198,200,203,205,208,210,213,
+    215,218,220,223,225,228,231,233,236,239,241,244,247,249,252,255
+  ]);
 
-  function buildFlora() {
-    const totalNotes = cfg.divisions * cfg.octaves;
-    const keyMap = new Map();
-    if (cfg.layout === 'spiral') {
-      SPIRAL_LOWER.forEach((k, i) => keyMap.set(i, k.toUpperCase()));
-      SPIRAL_UPPER.forEach((k, i) => keyMap.set(cfg.divisions + i, k.toUpperCase()));
-    } else {
-      PIANO_QWERTY.forEach((k, i) => keyMap.set(i, k.toUpperCase()));
+  const LED_POSITIONS = [
+    [-0.604943, 0.716713], [-0.367912, 0.828846], [-0.403206, 0.670747], [-0.406162, 0.518173],
+    [-0.378815, 0.376600], [-0.243444, 0.440284], [-0.233546, 0.582236], [-0.191784, 0.726671],
+    [-0.117368, 0.867876], [-0.010927, 0.999940], [0.260639, 0.933231], [0.125276, 0.835379],
+    [0.018225, 0.720266], [-0.058476, 0.593399], [-0.103822, 0.460491], [0.104013, 0.555565],
+    [0.209383, 0.656877], [0.340766, 0.738870], [0.494697, 0.796812], [0.674589, 0.606032],
+    [0.513320, 0.590744], [0.367301, 0.546407], [0.241108, 0.476650], [0.343507, 0.367585],
+    [0.481569, 0.402036], [0.631841, 0.406951], [0.789130, 0.379813], [0.947623, 0.319390],
+    [0.968097, 0.040501], [0.833205, 0.139002], [0.690646, 0.205241], [0.546286, 0.238984],
+    [0.405870, 0.241040], [0.560515, 0.072756], [0.689430, 0.003852], [0.808009, -0.095764],
+    [0.910683, -0.224257], [0.784830, -0.454298], [0.720456, -0.305647], [0.633166, -0.180475],
+    [0.527828, -0.082014], [0.455743, -0.213104], [0.531172, -0.333764], [0.582283, -0.475162],
+    [0.605078, -0.633139], [0.596590, -0.802546], [0.337678, -0.908200], [0.389674, -0.749471],
+    [0.408617, -0.593420], [0.396099, -0.445699], [0.354663, -0.311520], [0.242404, -0.510599],
+    [0.216709, -0.654497], [0.158611, -0.798055], [0.068136, -0.935410], [-0.189537, -0.886804],
+    [-0.068054, -0.779644], [0.024017, -0.657947], [0.085108, -0.527338], [-0.061842, -0.499290],
+    [-0.153287, -0.608313], [-0.271970, -0.700617], [-0.415172, -0.771114], [-0.578910, -0.815391],
+    [-0.759401, -0.601800], [-0.592374, -0.602201], [-0.438107, -0.571995], [-0.301483, -0.514441],
+    [-0.186676, -0.433570], [-0.410701, -0.388324], [-0.555497, -0.408353], [-0.709982, -0.397461],
+    [-0.868573, -0.353859], [-0.901970, -0.093777], [-0.762516, -0.176200], [-0.618323, -0.226159],
+    [-0.475228, -0.243899], [-0.493963, -0.095474], [-0.625909, -0.042194], [-0.750370, 0.042157],
+    [-0.861668, 0.156564], [-0.954376, 0.298607], [-0.807013, 0.536267], [-0.755781, 0.377291],
+    [-0.679382, 0.239908], [-0.582426, 0.127757], [-0.470036, 0.043559], [-0.496231, 0.270601],
+    [-0.560025, 0.402121], [-0.597405, 0.552411]
+  ];
+
+  // Exact RGB helpers from util.rs
+  function rgbNew(r, g, b) {
+    return { r: r & 255, g: g & 255, b: b & 255 };
+  }
+  function rgbLerp(a, o, t) {
+    const c = t < 0 ? 0 : (t > 1 ? 1 : t);
+    return {
+      r: (a.r + (o.r - a.r) * c) | 0,
+      g: (a.g + (o.g - a.g) * c) | 0,
+      b: (a.b + (o.b - a.b) * c) | 0
+    };
+  }
+  function rgbAdd(a, o) {
+    return {
+      r: Math.min(255, a.r + o.r),
+      g: Math.min(255, a.g + o.g),
+      b: Math.min(255, a.b + o.b)
+    };
+  }
+  function rgbGamma(c) {
+    return { r: GAMMA8[c.r], g: GAMMA8[c.g], b: GAMMA8[c.b] };
+  }
+
+  // Exact FastLED rainbow HSV from util.rs
+  function hsv_to_rgb_rainbow(h, s, v) {
+    let hue_byte = ((h % 360 + 360) % 360) / 360.0 * 256.0;
+    if (hue_byte >= 256.0) hue_byte = 0.0;
+    const hue_int = hue_byte | 0;
+    const offset = hue_int & 0x1F;
+    const offset_norm = offset / 32.0;
+    const third = offset_norm / 3.0;
+    const two_thirds = offset_norm * 2.0 / 3.0;
+    let r = 0, g = 0, b = 0;
+    const K255 = 1.0, K171 = 171 / 255, K170 = 170 / 255, K85 = 85 / 255;
+    const band = (hue_int >> 5) & 0x07;
+    switch (band) {
+      case 0: r = K255 - third; g = third; b = 0; break;
+      case 1: r = K170 + third; g = K85 + two_thirds; b = 0; break;
+      case 2: r = K255 - offset_norm; g = K255; b = 0; break;
+      case 3: r = 0; g = K255 - third; b = third; break;
+      case 4: r = 0; g = K171 - two_thirds; b = K85 + two_thirds; break;
+      case 5: r = third; g = 0; b = K255 - third; break;
+      case 6: r = K85 + third; g = 0; b = K171 - third; break;
+      case 7: r = K170 + third; g = 0; b = K85 - third; break;
     }
-
-    const oldState = new Map(noteSeeds.map(s => [s.index, s]));
-    noteSeeds = [];
-    for (let n = 0; n < totalNotes; n++) {
-      const prev = oldState.get(n);
-      const step = n % cfg.divisions;
-      const octave = Math.floor(n / cfg.divisions);
-      const freq = cfg.baseFreq * Math.pow(2, n / cfg.divisions);
-      const hue = (step / cfg.divisions) * 360;
-      noteSeeds.push({
-        index: n,
-        step, octave, freq, hue,
-        keyLabel: keyMap.get(n) || '',
-        x: 0, y: 0, angle: 0,
-        scale: prev ? prev.scale : 1,
-        vScale: 0,
-        glow: prev ? prev.glow : 0,
-        held: prev ? prev.held : false,
-        sustained: prev ? prev.sustained : false,
-        voice: prev ? prev.voice : null
-      });
-    }
-
-    // Build dense interstitial micro-florets at fractional Vogel indices n + k / M
-    subFlorets = [];
-    const M = cfg.subDensity;
-    for (let n = 0; n < totalNotes; n++) {
-      for (let k = 1; k < M; k++) {
-        const fracN = n + k / M;
-        const fracStep = (fracN % cfg.divisions);
-        const freq = cfg.baseFreq * Math.pow(2, fracN / cfg.divisions);
-        const hue = (fracStep / cfg.divisions) * 360;
-        subFlorets.push({
-          fracN,
-          freq,
-          hue,
-          x: 0, y: 0,
-          dx: 0, dy: 0,
-          energy: 0
-        });
+    if (s < 1.0) {
+      if (s <= 0.0) { r = 1; g = 1; b = 1; }
+      else {
+        const desat = (1 - s) * (1 - s);
+        const sat_scale = 1 - desat;
+        r = r * sat_scale + desat;
+        g = g * sat_scale + desat;
+        b = b * sat_scale + desat;
       }
     }
+    if (v < 1.0) {
+      const scaled = v * v;
+      r *= scaled; g *= scaled; b *= scaled;
+    }
+    return {
+      r: Math.min(255, (r * 255 + 0.5) | 0),
+      g: Math.min(255, (g * 255 + 0.5) | 0),
+      b: Math.min(255, (b * 255 + 0.5) | 0)
+    };
   }
 
-  // ============================================================================
-  // 2. UNISON DETUNED SYNTH WITH SYMPATHETIC OVERTONE PING
-  // ============================================================================
-  let audioCtx = null, masterGain = null, convolver = null;
+  // =========================================================================
+  // 2. EXACT 6-BAND FFT AUDIO PROCESSOR FROM esp32_phyllotaxis/src/audio.rs
+  // =========================================================================
+  const NUM_BANDS = 6;
+  const FFT_SIZE = 512;
+  const BINS = FFT_SIZE / 2;
+  const BAND_EDGES = [1, 3, 6, 16, 48, 128, 256];
+  const BAND_LABELS = ['188Hz', '375Hz', '1kHz', '3kHz', '8kHz', '16kHz'];
+  const MIN_BAND_MAX = [0.15, 0.12, 0.08, 0.05, 0.03, 0.02];
+  const NOISE_FLOOR_RISE = 0.1 * 0.016;
+  const NORM_GLOBAL_FACTOR = 0.4;
 
-  function ensureAudio() {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new AC();
-      masterGain = audioCtx.createGain();
-      masterGain.gain.value = 0.36;
+  // Build 6-band meter bars UI
+  const bandsGrid = document.getElementById('bandsGrid');
+  const bandBarEls = [];
+  for (let b = 0; b < NUM_BANDS; b++) {
+    const col = document.createElement('div');
+    col.className = 'band-col';
+    col.innerHTML = `
+      <div class="band-bars">
+        <div class="b-bar b-raw" id="bRaw${b}"></div>
+        <div class="b-bar b-tr" id="bTr${b}"></div>
+        <div class="b-bar b-sus" id="bSus${b}"></div>
+        <div class="b-bar b-sup" id="bSup${b}"></div>
+      </div>
+      <div class="band-lbl">B${b + 1}·${BAND_LABELS[b]}</div>
+    `;
+    bandsGrid.appendChild(col);
+    bandBarEls.push({
+      raw: col.querySelector(`#bRaw${b}`),
+      tr: col.querySelector(`#bTr${b}`),
+      sus: col.querySelector(`#bSus${b}`),
+      sup: col.querySelector(`#bSup${b}`)
+    });
+  }
 
-      const len = audioCtx.sampleRate * 2.6;
-      const ir = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
-      for (let ch = 0; ch < 2; ch++) {
-        const d = ir.getChannelData(ch);
-        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2) * 0.4;
+  function smoothstep(e0, e1, x) {
+    const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+    return t * t * (3 - 2 * t);
+  }
+
+  // Exact in-place Radix-2 Cooley-Tukey 512-pt FFT matching microfft::real::rfft_512
+  const fftRe = new Float32Array(FFT_SIZE);
+  const fftIm = new Float32Array(FFT_SIZE);
+  function computeFFT512(re, im) {
+    let j = 0;
+    for (let i = 0; i < FFT_SIZE; i++) {
+      if (i < j) {
+        const tr = re[i]; re[i] = re[j]; re[j] = tr;
+        const ti = im[i]; im[i] = im[j]; im[j] = ti;
       }
-      convolver = audioCtx.createConvolver();
-      convolver.buffer = ir;
-      const revGain = audioCtx.createGain();
-      revGain.gain.value = 0.42;
-
-      masterGain.connect(audioCtx.destination);
-      masterGain.connect(convolver);
-      convolver.connect(revGain);
-      revGain.connect(audioCtx.destination);
+      let m = FFT_SIZE >> 1;
+      while (m >= 1 && j >= m) { j -= m; m >>= 1; }
+      j += m;
     }
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-  }
-
-  function startFloraVoice(seed) {
-    ensureAudio();
-    if (seed.voice) stopFloraVoice(seed.voice);
-    const now = audioCtx.currentTime;
-
-    const vGain = audioCtx.createGain();
-    vGain.gain.setValueAtTime(0.0001, now);
-    vGain.gain.exponentialRampToValueAtTime(0.24, now + 0.025);
-    vGain.gain.exponentialRampToValueAtTime(0.15, now + 0.35);
-
-    const filter = audioCtx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(seed.freq * 7.5, now);
-    filter.frequency.exponentialRampToValueAtTime(seed.freq * 3.2, now + 0.6);
-    filter.Q.value = 2.0;
-
-    const pan = audioCtx.createStereoPanner();
-    const panVal = Math.max(-0.85, Math.min(0.85, (seed.x - window.innerWidth * 0.5) / (window.innerWidth * 0.4)));
-    pan.pan.setValueAtTime(panVal, now);
-
-    // 3-voice detuned unison + optional sympathetic fifth/third shimmer
-    const oscs = [];
-    const detunes = [-cfg.detuneCents, 0, cfg.detuneCents];
-    detunes.forEach((dt, idx) => {
-      const o = audioCtx.createOscillator();
-      o.type = idx === 1 ? 'triangle' : 'sawtooth';
-      o.frequency.setValueAtTime(seed.freq, now);
-      o.detune.setValueAtTime(dt, now);
-      const og = audioCtx.createGain();
-      og.gain.value = idx === 1 ? 0.45 : 0.22;
-      o.connect(og);
-      og.connect(filter);
-      o.start(now);
-      oscs.push(o);
-    });
-
-    if (cfg.sympatheticShimmer) {
-      const shim = audioCtx.createOscillator();
-      const sg = audioCtx.createGain();
-      shim.type = 'sine';
-      shim.frequency.setValueAtTime(seed.freq * 1.5, now); // 3:2 fifth overtone
-      sg.gain.setValueAtTime(0.0001, now);
-      sg.gain.exponentialRampToValueAtTime(0.06, now + 0.12);
-      sg.gain.exponentialRampToValueAtTime(0.015, now + 0.8);
-      shim.connect(sg);
-      sg.connect(filter);
-      shim.start(now);
-      oscs.push(shim);
-    }
-
-    filter.connect(vGain);
-    vGain.connect(pan);
-    pan.connect(masterGain);
-
-    seed.voice = { oscs, vGain };
-    seed.held = true;
-    seed.sustained = false;
-    seed.glow = 1.0;
-    seed.vScale = 0.65; // Spring impulse
-
-    // Spawn outgoing spring ripple
-    ripples.push({
-      x: seed.x,
-      y: seed.y,
-      radius: 4,
-      amp: 1.0,
-      hue: seed.hue,
-      freq: seed.freq
-    });
-    updateStatus();
-  }
-
-  function stopFloraVoice(voice) {
-    if (!voice || !audioCtx) return;
-    const now = audioCtx.currentTime;
-    const rel = Math.max(0.2, cfg.releaseTime * 0.75);
-    try {
-      voice.vGain.gain.cancelScheduledValues(now);
-      voice.vGain.gain.setValueAtTime(Math.max(0.0001, voice.vGain.gain.value), now);
-      voice.vGain.gain.exponentialRampToValueAtTime(0.0001, now + rel);
-      voice.oscs.forEach(o => o.stop(now + rel + 0.05));
-    } catch (e) {}
-  }
-
-  function releaseNote(index) {
-    if (index < 0 || index >= noteSeeds.length) return;
-    const s = noteSeeds[index];
-    s.held = false;
-    if (cfg.sustainPedal) { s.sustained = true; return; }
-    if (s.voice) { stopFloraVoice(s.voice); s.voice = null; }
-    updateStatus();
-  }
-
-  function updateStatus() {
-    const held = noteSeeds.filter(s => s.held || s.sustained);
-    document.getElementById('statusLine').textContent = held.length
-      ? `Blooming Seeds: ${held.map(s => `#${s.index} (${Math.round(s.freq)}Hz)`).join(' ✿ ')}`
-      : 'Play notes via QWERTY or mouse to send sympathetic bloom waves across interstitial florets';
-  }
-
-  // ============================================================================
-  // 3. INPUT HANDLERS (SPIRAL 2-TIER & PIANO CHROMATIC)
-  // ============================================================================
-  const keyToSeed = new Map();
-  let pointerSeed = -1;
-
-  function resolveKey(k) {
-    if (cfg.layout === 'spiral') {
-      const li = SPIRAL_LOWER.indexOf(k);
-      if (li !== -1) return li;
-      const ui = SPIRAL_UPPER.indexOf(k);
-      if (ui !== -1) return cfg.divisions + ui;
-      return -1;
-    } else {
-      return PIANO_QWERTY.indexOf(k);
-    }
-  }
-
-  window.addEventListener('keydown', e => {
-    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.code === 'Space') { e.preventDefault(); cfg.sustainPedal = true; return; }
-    const idx = resolveKey(e.key.toLowerCase());
-    if (idx >= 0 && idx < noteSeeds.length) {
-      e.preventDefault();
-      keyToSeed.set(e.code, idx);
-      startFloraVoice(noteSeeds[idx]);
-    }
-  });
-
-  window.addEventListener('keyup', e => {
-    if (e.code === 'Space') {
-      cfg.sustainPedal = false;
-      noteSeeds.forEach(s => {
-        if (!s.held && s.sustained) {
-          s.sustained = false;
-          if (s.voice) { stopFloraVoice(s.voice); s.voice = null; }
+    for (let len = 2; len <= FFT_SIZE; len <<= 1) {
+      const half = len >> 1;
+      const ang = -TAU / len;
+      const wlenR = Math.cos(ang);
+      const wlenI = Math.sin(ang);
+      for (let i = 0; i < FFT_SIZE; i += len) {
+        let wR = 1, wI = 0;
+        for (let k = 0; k < half; k++) {
+          const uR = re[i + k], uI = im[i + k];
+          const vR = re[i + k + half] * wR - im[i + k + half] * wI;
+          const vI = re[i + k + half] * wI + im[i + k + half] * wR;
+          re[i + k] = uR + vR;
+          im[i + k] = uI + vI;
+          re[i + k + half] = uR - vR;
+          im[i + k + half] = uI - vI;
+          const nextWR = wR * wlenR - wI * wlenI;
+          wI = wR * wlenI + wI * wlenR;
+          wR = nextWR;
         }
-      });
-      updateStatus();
+      }
+    }
+  }
+
+  class AudioProcessor {
+    constructor() {
+      this.hamming = new Float32Array(FFT_SIZE);
+      for (let i = 0; i < FFT_SIZE; i++) {
+        this.hamming[i] = 0.54 - 0.46 * Math.cos(2.0 * Math.PI * i / (FFT_SIZE - 1));
+      }
+      this.noise_floor = new Float32Array(NUM_BANDS);
+      this.band_maxes = new Float32Array(NUM_BANDS).fill(0.001);
+      this.recent_global_max = 0.001;
+      this.transients = new Float32Array(NUM_BANDS);
+      this.sustain = new Float32Array(NUM_BANDS);
+      this.super_sustain = new Float32Array(NUM_BANDS);
+      // 0 = Rising, 1 = Holding, 2 = Falling
+      this.env_transient = Array.from({ length: NUM_BANDS }, () => ({ hold: 0, state: 0 }));
+      this.env_sustain = Array.from({ length: NUM_BANDS }, () => ({ hold: 0, state: 0 }));
+      this.env_super = Array.from({ length: NUM_BANDS }, () => ({ hold: 0, state: 0 }));
+      this.timeBuf = new Float32Array(FFT_SIZE);
+      this.mag = new Float32Array(BINS);
+    }
+
+    handleBand(outArr, idx, env, normalized, maxHold, decay) {
+      if (normalized > outArr[idx]) {
+        env.state = 0; // Rising
+      }
+      if (env.state === 0) {
+        outArr[idx] = normalized;
+        env.state = 1; // Holding
+        env.hold = 0;
+      } else if (env.state === 1) {
+        env.hold += 1;
+        if (env.hold > maxHold) env.state = 2; // Falling
+      } else {
+        outArr[idx] = outArr[idx] * decay + normalized * (1.0 - decay);
+      }
+    }
+
+    process(samples) {
+      for (let i = 0; i < FFT_SIZE; i++) {
+        fftRe[i] = samples[i] * this.hamming[i];
+        fftIm[i] = 0;
+      }
+      computeFFT512(fftRe, fftIm);
+
+      for (let i = 0; i < BINS; i++) {
+        // Normalize by 64 so WebAudio float [-1,1] matches microfft Q15/f32 scale
+        this.mag[i] = Math.hypot(fftRe[i], fftIm[i]) / 32.0;
+      }
+
+      const band = new Float32Array(NUM_BANDS);
+      for (let b = 0; b < NUM_BANDS; b++) {
+        const count = BAND_EDGES[b + 1] - BAND_EDGES[b];
+        let sum = 0;
+        for (let bin = BAND_EDGES[b]; bin < BAND_EDGES[b + 1]; bin++) {
+          sum += this.mag[bin];
+        }
+        band[b] = Math.min(1.0, sum / count);
+      }
+
+      // Noise floor tracking and activity gate
+      for (let b = 0; b < NUM_BANDS; b++) {
+        if (band[b] < this.noise_floor[b]) {
+          this.noise_floor[b] = band[b];
+        } else if (band[b] > this.noise_floor[b]) {
+          this.noise_floor[b] = Math.min(0.1, this.noise_floor[b] + NOISE_FLOOR_RISE);
+        }
+        const lo = this.noise_floor[b];
+        const hi = lo * 2.0;
+        if (band[b] <= lo) {
+          band[b] = 0.0;
+        } else if (band[b] < hi) {
+          band[b] *= smoothstep(lo, hi, band[b]);
+        }
+      }
+
+      // Global max decay
+      let cur_max = 0.0;
+      for (let b = 0; b < NUM_BANDS; b++) {
+        if (band[b] > cur_max) cur_max = band[b];
+      }
+      if (cur_max > this.recent_global_max) {
+        this.recent_global_max = cur_max;
+      } else {
+        this.recent_global_max *= 0.995;
+      }
+      this.recent_global_max = Math.max(0.01, this.recent_global_max);
+
+      const bandsOut = new Float32Array(NUM_BANDS);
+      for (let b = 0; b < NUM_BANDS; b++) {
+        const energy = band[b];
+        if (energy > this.band_maxes[b]) {
+          this.band_maxes[b] = energy;
+        } else {
+          this.band_maxes[b] *= 0.9999;
+        }
+        this.band_maxes[b] = Math.max(MIN_BAND_MAX[b], this.band_maxes[b]);
+
+        const global_norm = energy / this.recent_global_max;
+        const band_norm = energy / this.band_maxes[b];
+        const normalized = Math.min(1.0, NORM_GLOBAL_FACTOR * global_norm + (1.0 - NORM_GLOBAL_FACTOR) * band_norm);
+
+        bandsOut[b] = normalized;
+        this.handleBand(this.transients, b, this.env_transient[b], normalized, 1, 0.8);
+        this.handleBand(this.sustain, b, this.env_sustain[b], normalized, 10, 0.94);
+        this.handleBand(this.super_sustain, b, this.env_super[b], normalized, 16, 0.97);
+      }
+
+      return {
+        bands: bandsOut,
+        transients: this.transients,
+        sustain: this.sustain,
+        super_sustain: this.super_sustain
+      };
+    }
+  }
+
+  const audioProc = new AudioProcessor();
+
+  // =========================================================================
+  // 3. EXACT OrganicVibe SKETCH FROM esp32_phyllotaxis/src/sketches.rs
+  // =========================================================================
+  class XorShift32 {
+    constructor(seed = 0x1337beef) {
+      this.state = seed >>> 0;
+    }
+    nextU32() {
+      let x = this.state;
+      x ^= (x << 13) >>> 0;
+      x ^= x >>> 17;
+      x ^= (x << 5) >>> 0;
+      this.state = x >>> 0;
+      return this.state;
+    }
+    below(n) {
+      return this.nextU32() % n;
+    }
+  }
+
+  const PALETTES = [
+    { c1: rgbNew(220, 20, 0),  c2: rgbNew(255, 120, 20), c3: rgbNew(255, 210, 60) },
+    { c1: rgbNew(255, 0, 75),  c2: rgbNew(200, 140, 0),  c3: rgbNew(220, 220, 100) },
+    { c1: rgbNew(255, 90, 0),  c2: rgbNew(200, 255, 0),  c3: rgbNew(100, 200, 140) },
+    { c1: rgbNew(205, 0, 90),  c2: rgbNew(255, 140, 0),  c3: rgbNew(220, 120, 180) }
+  ];
+
+  const GLINT_COLORS = [
+    rgbNew(40, 200, 90),
+    rgbNew(0, 99, 190),
+    rgbNew(0, 140, 140),
+    rgbNew(140, 140, 0),
+    rgbNew(110, 140, 110),
+    rgbNew(200, 150, 255),
+    rgbNew(150, 230, 255),
+    rgbNew(255, 200, 150),
+    rgbNew(255, 255, 200)
+  ];
+
+  function getPalette(angle, p) {
+    let t = angle % TAU;
+    if (t < 0) t += TAU;
+    t /= TAU;
+    const zone = t * 3.0;
+    if (zone < 1.0) return rgbLerp(p.c1, p.c2, zone);
+    if (zone < 2.0) return rgbLerp(p.c2, p.c3, zone - 1.0);
+    return rgbLerp(p.c3, p.c1, zone - 2.0);
+  }
+
+  function nextPalette(rng, current) {
+    const roll = rng.below(100);
+    if (roll < 10) {
+      while (true) { const n = rng.below(2); if (n !== current) return n; }
+    } else {
+      while (true) { const n = rng.below(PALETTES.length - 2) + 2; if (n !== current) return n; }
+    }
+  }
+
+  function wrapRadians(val) {
+    const v = val % TAU;
+    return v < 0 ? v + TAU : v;
+  }
+
+  const CIRCLE_DIRECTION_US = 30_000_000;
+  const PULSE_DIRECTION_US  = 37_000_000;
+  const PALETTE_HOLD_US     = 100_000_000;
+  const PALETTE_TRANSITION_US = 20_000_000;
+
+  class OrganicVibe {
+    constructor() {
+      this.pulse_phase = 0.0;
+      this.rot_dir = 1.0;
+      this.color_phase = 0.0;
+      this.circle_direction_elapsed_us = 0;
+      this.glint_color_idx = 0;
+      this.glint_seed = 0.0;
+      this.glint_level = 0.0;
+      this.glint_trigger_level = 0.0;
+      this.ambient_phase = 0.0;
+      this.current_palette = { ...PALETTES[0] };
+      this.current_palette_idx = 0;
+      this.target_palette_idx = 0;
+      this.palette_transition_elapsed_us = PALETTE_TRANSITION_US;
+      this.palette_elapsed_us = 0;
+      this.pulse_dir_elapsed_us = 0;
+      this.pulse_dir = 1.0;
+      this.spiral_level = 0.0;
+      this.spiral_rising = true;
+      this.rng = new XorShift32(0x1337beef);
+    }
+
+    render(cells, p) {
+      const dt = p.dt_us / 1_000_000.0;
+      const dt_us = p.dt_us;
+      const a = p.audio;
+
+      if (p.detents !== 0) {
+        this.color_phase = wrapRadians(this.color_phase + p.detents * 0.32);
+        this.pulse_phase = wrapRadians(this.pulse_phase + p.detents * 0.25);
+      }
+
+      this.circle_direction_elapsed_us += dt_us;
+      if (this.circle_direction_elapsed_us >= CIRCLE_DIRECTION_US) {
+        if (this.rng.below(10) > 5) this.rot_dir *= -1.0;
+        this.circle_direction_elapsed_us -= CIRCLE_DIRECTION_US;
+      }
+
+      this.pulse_dir_elapsed_us += dt_us;
+      if (this.pulse_dir_elapsed_us >= PULSE_DIRECTION_US) {
+        this.pulse_dir_elapsed_us -= PULSE_DIRECTION_US;
+        this.pulse_dir = this.rng.below(10) === 9 ? -1.0 : 1.0;
+      }
+
+      this.palette_elapsed_us += dt_us;
+      this.palette_transition_elapsed_us = Math.min(
+        PALETTE_TRANSITION_US,
+        this.palette_transition_elapsed_us + dt_us
+      );
+      if (this.palette_elapsed_us >= PALETTE_HOLD_US || p.released) {
+        if (p.released) this.pulse_dir = -1.0;
+        this.palette_elapsed_us = 0;
+        if (p.released) {
+          this.target_palette_idx = (this.current_palette_idx + 1) % PALETTES.length;
+        } else {
+          this.target_palette_idx = nextPalette(this.rng, this.current_palette_idx);
+        }
+        this.palette_transition_elapsed_us = 0;
+        document.getElementById('palIdxLbl').textContent = `P${this.target_palette_idx + 1}`;
+      }
+
+      if (this.palette_transition_elapsed_us < PALETTE_TRANSITION_US) {
+        const pt = this.palette_transition_elapsed_us / PALETTE_TRANSITION_US;
+        const s = pt * pt * (3.0 - 2.0 * pt);
+        const cur = PALETTES[this.current_palette_idx];
+        const tgt = PALETTES[this.target_palette_idx];
+        this.current_palette.c1 = rgbLerp(cur.c1, tgt.c1, s);
+        this.current_palette.c2 = rgbLerp(cur.c2, tgt.c2, s);
+        this.current_palette.c3 = rgbLerp(cur.c3, tgt.c3, s);
+      } else {
+        this.current_palette_idx = this.target_palette_idx;
+        this.current_palette = { ...PALETTES[this.current_palette_idx] };
+      }
+
+      if (this.spiral_rising) {
+        this.spiral_level += 0.036 * dt;
+        if (this.spiral_level >= 0.6) {
+          this.spiral_level = 0.6;
+          this.spiral_rising = false;
+        }
+      } else {
+        this.spiral_level -= 0.12 * dt;
+        if (this.spiral_level <= 0.0) {
+          this.spiral_level = 0.0;
+          this.spiral_rising = true;
+        }
+      }
+
+      // Audio-reactive speeds
+      this.pulse_phase = wrapRadians(
+        this.pulse_phase + this.pulse_dir * dt * 0.6 * (0.1 + (a.sustain[0] * 2.0 + a.transients[0] * 2.0))
+      );
+      this.color_phase = wrapRadians(this.color_phase + dt * 0.2 * this.rot_dir);
+      this.ambient_phase = wrapRadians(this.ambient_phase + dt * 0.04);
+
+      // Trigger glints on high-band transients
+      const hi_transient = 2.0 * Math.max(0.6 * a.transients[4], a.transients[5]);
+      if (
+        hi_transient > 0.1 &&
+        (hi_transient > this.glint_trigger_level || this.glint_level < 0.1) &&
+        hi_transient > this.glint_level
+      ) {
+        this.glint_level = Math.max(0.5, Math.min(1.0, hi_transient));
+        this.glint_trigger_level = hi_transient;
+        this.glint_color_idx = this.rng.below(GLINT_COLORS.length);
+        this.glint_seed = this.rng.below(1000) * 0.1337;
+      } else {
+        this.glint_level *= Math.pow(0.994, dt * 120.0);
+      }
+      if (this.glint_level < 0.0001) this.glint_level = 0.0;
+
+      for (let i = 0; i < cells.length; i++) {
+        const cell = cells[i];
+        const x = cell.nx;
+        const y = cell.ny;
+        const r = cell.r;
+        const theta = cell.theta;
+
+        let final_c = getPalette(theta + this.color_phase, this.current_palette);
+
+        // Breathing
+        let wave = (Math.sin(r * 12.0 - this.pulse_phase * 2.0) + 1.0) * 0.5;
+        wave = Math.pow(wave, 1.4);
+        const pulse_factor = Math.pow(Math.max(a.sustain[1], 0.4 * a.transients[3]), 0.8);
+        const pulse_intensity = wave * (0.2 + pulse_factor);
+        final_c = rgbLerp(rgbNew(20, 0, 0), final_c, pulse_intensity);
+
+        // Fib-spiral shell
+        const theta_rotating = theta + this.ambient_phase;
+        const twist_factor = 4.0 * 2.39996;
+        const warped_theta = theta_rotating - r * twist_factor;
+        const shell_wave = Math.pow((Math.sin(7.0 * warped_theta) + 1.0) * 0.5, 3.0);
+        let shell_color = rgbLerp(rgbNew(180, 0, 110), rgbNew(0, 80, 20), pulse_intensity);
+        shell_color = rgbLerp(rgbNew(0, 0, 0), shell_color, Math.max(this.spiral_level, a.super_sustain[2]));
+        shell_color = rgbLerp(rgbNew(0, 0, 0), shell_color, shell_wave);
+        final_c = rgbAdd(shell_color, final_c);
+
+        // High-frequency glints on a sparse pixel mask
+        if (this.glint_level > 0.04) {
+          const noise = Math.sin(i * 1.618 + this.glint_seed);
+          if (noise > 0.96) {
+            const masking = Math.pow(Math.max(0, 1.0 - pulse_intensity), 3.0);
+            const brightness = this.glint_level * masking;
+            const col = rgbLerp(rgbNew(0, 0, 0), GLINT_COLORS[this.glint_color_idx], brightness);
+            final_c = rgbAdd(final_c, col);
+          }
+        }
+
+        cell.ledRgb = final_c;
+      }
+    }
+  }
+
+  const organicVibe = new OrganicVibe();
+
+  // =========================================================================
+  // 4. JAGI'S VORONOI TESSELLATION + CADQUERY OFFSET-2D CELL WALL GENERATOR
+  // =========================================================================
+  // Half-plane polygon clipping (Sutherland-Hodgman) for exact 2D Voronoi cells
+  function clipPolygonHalfPlane(poly, px, py, nx, ny) {
+    const out = [];
+    const n = poly.length;
+    if (n === 0) return out;
+    for (let i = 0; i < n; i++) {
+      const cur = poly[i];
+      const prev = poly[(i + n - 1) % n];
+      const dCur = (cur[0] - px) * nx + (cur[1] - py) * ny;
+      const dPrev = (prev[0] - px) * nx + (prev[1] - py) * ny;
+      if (dCur <= 0) {
+        if (dPrev > 0) {
+          const t = dPrev / (dPrev - dCur);
+          out.push([prev[0] + (cur[0] - prev[0]) * t, prev[1] + (cur[1] - prev[1]) * t]);
+        }
+        out.push(cur);
+      } else if (dPrev <= 0) {
+        const t = dPrev / (dPrev - dCur);
+        out.push([prev[0] + (cur[0] - prev[0]) * t, prev[1] + (cur[1] - prev[1]) * t]);
+      }
+    }
+    return out;
+  }
+
+  // CadQuery .offset2D(-wall_thickness/2) inward polygon inset
+  function insetPolygon(poly, insetDist) {
+    if (poly.length < 3) return poly;
+    let cx = 0, cy = 0;
+    for (const p of poly) { cx += p[0]; cy += p[1]; }
+    cx /= poly.length; cy /= poly.length;
+
+    let clipped = poly.map(p => [p[0], p[1]]);
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % poly.length];
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const len = Math.hypot(dx, dy);
+      if (len < 1e-5) continue;
+      // Outward normal (assuming CCW or checking against centroid)
+      let nx = dy / len;
+      let ny = -dx / len;
+      const midX = (a[0] + b[0]) * 0.5;
+      const midY = (a[1] + b[1]) * 0.5;
+      if ((midX - cx) * nx + (midY - cy) * ny < 0) {
+        nx = -nx; ny = -ny;
+      }
+      // Shift half-plane inward by insetDist
+      const px = midX - nx * insetDist;
+      const py = midY - ny * insetDist;
+      clipped = clipPolygonHalfPlane(clipped, px, py, nx, ny);
+      if (clipped.length < 3) break;
+    }
+    return clipped.length >= 3 ? clipped : poly;
+  }
+
+  // State Configuration
+  const state = {
+    sketchMode: 'hybrid',   // 'hybrid' | 'organic' | 'rainbow'
+    topology: 'hw90',       // 'hw90' | 'voronoi130' | 'voronoi190'
+    wallThicknessMm: 3.2,
+    mulberryPaper: true,
+    useGamma8: false,
+    showLabels: true,
+    divisions: 12,
+    qwertyMode: 'spiral',   // 'spiral' | 'piano'
+    waveform: 0.42,
+    unisonVoices: 4,
+    unisonDetune: 14,
+    unisonBlend: 0.78,
+    filterType: 'lowpass',
+    filterFreq: 2400,
+    filterQ: 3.5,
+    filterEnvAmount: 2600,
+    filterDrive: 1.2,
+    adsr: { attack: 0.008, decay: 0.18, sustain: 0.35, release: 0.32 }
+  };
+
+  const ADSR_PRESETS = {
+    neon:  { attack: 0.008, decay: 0.18, sustain: 0.35, release: 0.32 },
+    pluck: { attack: 0.004, decay: 0.14, sustain: 0.08, release: 0.22 },
+    pad:   { attack: 0.24,  decay: 0.55, sustain: 0.75, release: 0.95 },
+    brass: { attack: 0.06,  decay: 0.28, sustain: 0.65, release: 0.42 }
+  };
+
+  let activeCells = [];
+  let hoveredCellIdx = -1;
+  let pointerDown = false;
+  let lastDraggedCellIdx = -1;
+
+  // Build Voronoi cells using either Jagi's exact 90-LED LUT + inner/outer spacing rings
+  // OR Jagi's exact Java generator from the blog post:
+  //   float f = i / float(total); float a = i * 1.6180339887;
+  //   float distance = f * outerRadius;
+  //   float x = -cos(a * TWO_PI) * distance; float y = sin(a * TWO_PI) * distance;
+  function buildVoronoiTopology() {
+    const activePts = [];
+    const allPts = []; // includes throw-away inner & outer rings for natural Voronoi boundary
+
+    if (state.topology === 'hw90') {
+      // 1. Add Jagi's exact 90 hardware LED positions from util.rs
+      for (let i = 0; i < LED_POSITIONS.length; i++) {
+        const [x, y] = LED_POSITIONS[i];
+        activePts.push({ x, y, hwIdx: i });
+        allPts.push({ x, y, activeIdx: i });
+      }
+      // 2. Add throw-away inner core points (r < 0.33) and outer ring points (r ~ 1.12..1.25)
+      // just like Jagi's blog post (`numInner` & `numOuter` are throw-away for cell spacing)
+      const numInner = 16;
+      for (let i = 1; i <= numInner; i++) {
+        const f = (i / (numInner + 1)) * 0.31;
+        const a = i * GOLDEN_RATIO * TAU;
+        allPts.push({ x: -Math.cos(a) * f, y: Math.sin(a) * f, activeIdx: -1 });
+      }
+      const numOuter = 40;
+      for (let i = 0; i < numOuter; i++) {
+        const f = 1.12 + (i % 2) * 0.09;
+        const a = (i / numOuter) * TAU + i * 0.01;
+        allPts.push({ x: -Math.cos(a) * f, y: Math.sin(a) * f, activeIdx: -1 });
+      }
+    } else {
+      // Exact Jagi blog post generator:
+      // float f = i / float(total); float a = i * 1.6180339887;
+      // float distance = f * outerRadius;
+      // float x = -cos(a * TWO_PI) * distance; float y = sin(a * TWO_PI) * distance;
+      const numCells = state.topology === 'voronoi130' ? 130 : 190;
+      const numInner = 14;
+      const numOuter = 32;
+      const total = numCells + numInner + numOuter;
+      const outerRadius = 1.16;
+
+      for (let i = 0; i < total; i++) {
+        const f = i / total;
+        const a = i * GOLDEN_RATIO;
+        const distance = f * outerRadius;
+        const x = -Math.cos(a * TAU) * distance;
+        const y = Math.sin(a * TAU) * distance;
+        if (i >= numInner && i < numInner + numCells) {
+          const actIdx = activePts.length;
+          activePts.push({ x, y, hwIdx: actIdx });
+          allPts.push({ x, y, activeIdx: actIdx });
+        } else {
+          allPts.push({ x, y, activeIdx: -1 });
+        }
+      }
+    }
+
+    // Bounding 24-gon disk for initial Voronoi cell before clipping against neighbor bisectors
+    const baseCircle = [];
+    const SIDES = 28;
+    const BOUND_R = 1.09;
+    for (let s = 0; s < SIDES; s++) {
+      const ang = (s / SIDES) * TAU;
+      baseCircle.push([Math.cos(ang) * BOUND_R, Math.sin(ang) * BOUND_R]);
+    }
+
+    // Sort active points by radius so musical pitch steps spiral smoothly outward from center
+    const radialOrder = activePts
+      .map((p, idx) => ({ idx, r: Math.hypot(p.x, p.y), theta: Math.atan2(p.y, p.x) }))
+      .sort((a, b) => a.r - b.r);
+
+    const rankByIdx = new Int32Array(activePts.length);
+    radialOrder.forEach((item, rank) => { rankByIdx[item.idx] = rank; });
+
+    activeCells = activePts.map((pt, idx) => {
+      let poly = baseCircle.map(p => [p[0], p[1]]);
+      // Sort all other points by distance to clip nearest Voronoi bisectors first
+      const neighbors = [];
+      for (let j = 0; j < allPts.length; j++) {
+        const o = allPts[j];
+        if (o.activeIdx === idx) continue;
+        const dx = o.x - pt.x;
+        const dy = o.y - pt.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < 0.65 && d2 > 1e-8) {
+          neighbors.push({ dx, dy, dist: Math.sqrt(d2) });
+        }
+      }
+      neighbors.sort((a, b) => a.dist - b.dist);
+
+      for (let k = 0; k < Math.min(18, neighbors.length); k++) {
+        const nb = neighbors[k];
+        const mx = pt.x + nb.dx * 0.5;
+        const my = pt.y + nb.dy * 0.5;
+        const nx = nb.dx / nb.dist;
+        const ny = nb.dy / nb.dist;
+        poly = clipPolygonHalfPlane(poly, mx, my, nx, ny);
+      }
+
+      // Compute musical note assignment from radial spiral order
+      const spiralRank = rankByIdx[idx];
+      const baseMidiStep = 36 + spiralRank; // Starts at C2 (step 36 in 12-TET)
+      const stepInOctave = ((spiralRank % state.divisions) + state.divisions) % state.divisions;
+      const octave = 3 + Math.floor(spiralRank / state.divisions);
+      const freq = 130.81278 * Math.pow(2, spiralRank / state.divisions); // C3 = 130.81Hz root
+
+      return {
+        idx,
+        nx: pt.x,
+        ny: pt.y,
+        r: Math.hypot(pt.x, pt.y),
+        theta: Math.atan2(pt.y, pt.x),
+        poly,
+        spiralRank,
+        step: stepInOctave,
+        octave,
+        freq,
+        ledRgb: { r: 20, g: 0, b: 0 },
+        noteEnergy: 0,
+        sympathyEnergy: 0,
+        keyLabel: ''
+      };
+    });
+
+    assignQwertyToCells();
+  }
+
+  // =========================================================================
+  // 5. MAC QWERTY KEYBOARD MAPPING (2-Tier Spiral & Piano Chromatic)
+  // =========================================================================
+  const SPIRAL_ROWS = [
+    ['z','x','c','v','b','n','m',',','.','/'],
+    ['a','s','d','f','g','h','j','k','l',';',"'"],
+    ['q','w','e','r','t','y','u','i','o','p','[',']'],
+    ['1','2','3','4','5','6','7','8','9','0','-','=']
+  ];
+  const PIANO_KEYS = [
+    'a','w','s','e','d','f','t','g','y','h','u','j','k','o','l','p',';',"'"
+  ];
+
+  const keyToCellMap = new Map();
+
+  function assignQwertyToCells() {
+    keyToCellMap.clear();
+    activeCells.forEach(c => { c.keyLabel = ''; });
+
+    // Order cells by spiralRank so index 0 is innermost playable floret
+    const byRank = [...activeCells].sort((a, b) => a.spiralRank - b.spiralRank);
+
+    if (state.qwertyMode === 'spiral') {
+      const flatKeys = SPIRAL_ROWS.flat();
+      for (let i = 0; i < Math.min(flatKeys.length, byRank.length); i++) {
+        const key = flatKeys[i];
+        byRank[i].keyLabel = key.toUpperCase();
+        keyToCellMap.set(key, byRank[i].idx);
+      }
+      document.getElementById('keyHintTxt').textContent =
+        'Z../ (Inner Ring) · A..\' (Mid-Inner) · Q..] (Mid-Outer) · 1..= (Outer Ring)';
+    } else {
+      for (let i = 0; i < Math.min(PIANO_KEYS.length, byRank.length); i++) {
+        const key = PIANO_KEYS[i];
+        byRank[i].keyLabel = key.toUpperCase();
+        keyToCellMap.set(key, byRank[i].idx);
+      }
+      document.getElementById('keyHintTxt').textContent =
+        'Piano Chromatic: A W S E D F T G Y H U J K O L P ; \'';
+    }
+  }
+
+  // =========================================================================
+  // 6. WORK-LAPTOP MICROTONAL SYNTH ENGINE (useSynthFX.js + useNoteLifecycle.js)
+  // =========================================================================
+  let audioCtx = null;
+  let masterGain = null;
+  let dryGain = null;
+  let reverbGain = null;
+  let analyserNode = null;
+  let micStreamSource = null;
+  let micActive = false;
+
+  const activeFiltersMap = new Map();
+  const activeDriveMap = new Map();
+  const activeNotesMap = new Map(); // cellIdx -> noteData
+  const heldNotesList = [];         // { cellIdx, pitch, octave, freq }
+  const activeRipples = [];         // { x, y, radius, alpha, color }
+
+  let cachedPeriodicWave = null;
+  let cachedWavePos = -1;
+
+  function ensureAudioContext() {
+    if (audioCtx) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
       return;
     }
-    const idx = keyToSeed.get(e.code);
-    if (idx !== undefined) {
-      keyToSeed.delete(e.code);
-      releaseNote(idx);
-    }
-  });
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
 
-  window.addEventListener('blur', () => {
-    cfg.sustainPedal = false; keyToSeed.clear();
-    noteSeeds.forEach(s => { s.held = false; s.sustained = false; if (s.voice) { stopFloraVoice(s.voice); s.voice = null; } });
-    updateStatus();
-  });
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.85;
 
-  function findSeedAt(mx, my) {
-    let best = -1, bestD2 = Infinity;
-    for (let i = 0; i < noteSeeds.length; i++) {
-      const d2 = (noteSeeds[i].x - mx) ** 2 + (noteSeeds[i].y - my) ** 2;
-      if (d2 < bestD2) { bestD2 = d2; best = i; }
+    dryGain = audioCtx.createGain();
+    dryGain.gain.value = 0.78;
+
+    reverbGain = audioCtx.createGain();
+    reverbGain.gain.value = 0.28;
+
+    // Lush algorithmic stereo convolver impulse for organic wood/paper resonance
+    const conv = audioCtx.createConvolver();
+    const rate = audioCtx.sampleRate;
+    const len = Math.floor(rate * 1.6);
+    const impulse = audioCtx.createBuffer(2, len, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulse.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+      }
     }
-    return bestD2 < 3600 ? best : -1;
+    conv.buffer = impulse;
+
+    analyserNode = audioCtx.createAnalyser();
+    analyserNode.fftSize = FFT_SIZE;
+    analyserNode.smoothingTimeConstant = 0.2;
+
+    dryGain.connect(masterGain);
+    reverbGain.connect(conv);
+    conv.connect(masterGain);
+    masterGain.connect(analyserNode);
+    masterGain.connect(audioCtx.destination);
   }
 
-  canvas.addEventListener('pointerdown', e => {
-    const idx = findSeedAt(e.clientX, e.clientY);
-    if (idx !== -1) { pointerSeed = idx; startFloraVoice(noteSeeds[idx]); }
-  });
-  canvas.addEventListener('pointermove', e => {
-    if (pointerSeed === -1) return;
-    const idx = findSeedAt(e.clientX, e.clientY);
-    if (idx !== -1 && idx !== pointerSeed) {
-      releaseNote(pointerSeed);
-      pointerSeed = idx;
-      startFloraVoice(noteSeeds[idx]);
+  // Exact createMorphedWave from useSynthFX.js
+  function createMorphedWave(position) {
+    if (!audioCtx) return null;
+    if (cachedPeriodicWave && Math.abs(cachedWavePos - position) < 0.002) {
+      return cachedPeriodicWave;
     }
-  });
-  window.addEventListener('pointerup', () => {
-    if (pointerSeed !== -1) { releaseNote(pointerSeed); pointerSeed = -1; }
-  });
+    const size = 256;
+    const real = new Float32Array(size);
+    const imag = new Float32Array(size);
 
-  // ============================================================================
-  // 4. UI WIRING
-  // ============================================================================
-  document.getElementById('toggleSettingsBtn').addEventListener('click', () => {
-    document.getElementById('settingsPanel').classList.toggle('collapsed');
-  });
+    if (position <= 0.33) {
+      const blend = position / 0.33;
+      for (let n = 1; n < size; n++) {
+        if (n % 2 === 1) {
+          const triangleAmp = 1 / (n * n);
+          imag[n] = blend * triangleAmp + (1 - blend) * (n === 1 ? 1 : 0);
+        }
+      }
+    } else if (position <= 0.67) {
+      const blend = (position - 0.33) / 0.34;
+      for (let n = 1; n < size; n++) {
+        const sawAmp = 1 / n;
+        if (n % 2 === 1) {
+          const triangleAmp = 1 / (n * n);
+          imag[n] = (1 - blend) * triangleAmp + blend * sawAmp;
+        } else {
+          imag[n] = blend * sawAmp;
+        }
+      }
+    } else {
+      const blend = (position - 0.67) / 0.33;
+      for (let n = 1; n < size; n++) {
+        const sawAmp = 1 / n;
+        if (n % 2 === 1) {
+          imag[n] = sawAmp;
+        } else {
+          imag[n] = (1 - blend) * sawAmp;
+        }
+      }
+    }
+    cachedWavePos = position;
+    cachedPeriodicWave = audioCtx.createPeriodicWave(real, imag, { disableNormalization: false });
+    return cachedPeriodicWave;
+  }
 
-  document.querySelectorAll('#layoutToggle .seg-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#layoutToggle .seg-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      cfg.layout = btn.dataset.layout;
-      buildFlora();
+  // Exact makeDistortionCurve from useSynthFX.js
+  function makeDistortionCurve(amount) {
+    const n_samples = 8192;
+    const curve = new Float32Array(n_samples);
+    const k = typeof amount !== 'number' || amount <= 0 ? 0 : amount;
+    for (let i = 0; i < n_samples; ++i) {
+      const x = (i * 2) / n_samples - 1;
+      if (k === 0) {
+        curve[i] = x;
+      } else {
+        curve[i] = ((3 + k) * x * Math.PI) / (Math.PI + k * Math.abs(x));
+      }
+    }
+    return curve;
+  }
+
+  // Exact multi-voice unison + filter envelope + soft-clip drive from useNoteLifecycle.js
+  function triggerCellNoteOn(cellIdx, sustained = true, duration = 0.32) {
+    if (cellIdx < 0 || cellIdx >= activeCells.length) return;
+    ensureAudioContext();
+    if (activeNotesMap.has(cellIdx)) {
+      if (sustained) return;
+      triggerCellNoteOff(cellIdx);
+    }
+
+    const cell = activeCells[cellIdx];
+    const numVoices = state.unisonVoices;
+    const id = `note_${cellIdx}_${Date.now()}`;
+    const masterNoteGain = audioCtx.createGain();
+    masterNoteGain.connect(dryGain);
+    masterNoteGain.connect(reverbGain);
+
+    const now = audioCtx.currentTime;
+    const { attack, decay, sustain } = state.adsr;
+    const peakLevel = 0.28 / Math.sqrt(numVoices);
+
+    masterNoteGain.gain.setValueAtTime(0.0001, now);
+    masterNoteGain.gain.linearRampToValueAtTime(peakLevel, now + attack);
+    masterNoteGain.gain.linearRampToValueAtTime(
+      Math.max(0.001, peakLevel * sustain),
+      now + attack + decay
+    );
+
+    const periodicWave = createMorphedWave(state.waveform);
+    const voices = [];
+    const distCurve = state.filterDrive > 0 ? makeDistortionCurve(state.filterDrive) : null;
+
+    for (let i = 0; i < numVoices; i++) {
+      const voiceKey = `${id}_v_${i}`;
+      const oscillator = audioCtx.createOscillator();
+      const voiceGain = audioCtx.createGain();
+      const panner = audioCtx.createStereoPanner();
+
+      const centerIndex = (numVoices - 1) / 2;
+      const offset = numVoices > 1 ? (i - centerIndex) / centerIndex : 0;
+      const isMiddle = Math.abs(i - centerIndex) < 0.6;
+
+      oscillator.detune.value = offset * state.unisonDetune;
+      panner.pan.value = offset * 0.85;
+      voiceGain.gain.value = isMiddle ? 1.0 : state.unisonBlend;
+      oscillator.frequency.value = cell.freq;
+
+      if (periodicWave) oscillator.setPeriodicWave(periodicWave);
+
+      const filterNode = audioCtx.createBiquadFilter();
+      filterNode.type = state.filterType;
+      filterNode.Q.value = state.filterQ;
+
+      const baseFreq = state.filterFreq;
+      const envAmt = state.filterEnvAmount;
+      const startFreq = Math.max(20, Math.min(20000, baseFreq));
+      const peakFreq = Math.max(20, Math.min(20000, baseFreq + envAmt));
+      const susFreq = Math.max(20, Math.min(20000, baseFreq + envAmt * 0.35));
+
+      filterNode.frequency.setValueAtTime(startFreq, now);
+      filterNode.frequency.exponentialRampToValueAtTime(peakFreq, now + 0.015);
+      filterNode.frequency.exponentialRampToValueAtTime(susFreq, now + 0.22);
+
+      let driveNode = null;
+      if (distCurve) {
+        driveNode = audioCtx.createWaveShaper();
+        driveNode.curve = distCurve;
+        driveNode.oversample = '2x';
+        oscillator.connect(filterNode);
+        filterNode.connect(driveNode);
+        driveNode.connect(voiceGain);
+      } else {
+        oscillator.connect(filterNode);
+        filterNode.connect(voiceGain);
+      }
+
+      voiceGain.connect(panner);
+      panner.connect(masterNoteGain);
+
+      oscillator.start(now + Math.random() * 0.001);
+      voices.push({ oscillator, filterNode, voiceGain, panner, driveNode, voiceKey });
+      activeFiltersMap.set(voiceKey, filterNode);
+      if (driveNode) activeDriveMap.set(voiceKey, driveNode);
+    }
+
+    cell.noteEnergy = 1.0;
+
+    // Trigger sympathetic resonance on octave & fifth / consonant N-TET cells
+    const fifthStep = Math.round(state.divisions * 0.583333);
+    const thirdStep = Math.round(state.divisions * 0.333333);
+    for (let j = 0; j < activeCells.length; j++) {
+      if (j === cellIdx) continue;
+      const other = activeCells[j];
+      const diff = ((other.step - cell.step) % state.divisions + state.divisions) % state.divisions;
+      if (diff === 0) other.sympathyEnergy = Math.max(other.sympathyEnergy, 0.85);
+      else if (diff === fifthStep) other.sympathyEnergy = Math.max(other.sympathyEnergy, 0.55);
+      else if (diff === thirdStep) other.sympathyEnergy = Math.max(other.sympathyEnergy, 0.4);
+    }
+
+    activeRipples.push({
+      nx: cell.nx,
+      ny: cell.ny,
+      radius: 0.03,
+      alpha: 0.9,
+      rgb: { ...cell.ledRgb }
     });
-  });
 
-  document.querySelectorAll('#tetPresets .seg-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#tetPresets .seg-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      cfg.divisions = parseInt(btn.dataset.tet, 10);
-      document.getElementById('slDiv').value = cfg.divisions;
-      document.getElementById('valDiv').textContent = `${cfg.divisions}-TET`;
-      buildFlora();
-    });
-  });
+    const noteData = { id, cellIdx, voices, masterGain: masterNoteGain };
+    activeNotesMap.set(cellIdx, noteData);
 
-  const bindSlider = (id, valId, key, fmt, rebuild = false) => {
-    const sl = document.getElementById(id), vl = document.getElementById(valId);
-    sl.addEventListener('input', () => {
-      cfg[key] = parseFloat(sl.value); vl.textContent = fmt(cfg[key]);
-      if (rebuild) buildFlora();
+    if (!heldNotesList.some(n => n.cellIdx === cellIdx)) {
+      heldNotesList.push({ cellIdx, pitch: cell.step, octave: cell.octave, freq: cell.freq });
+    }
+    updateChordDetectorBadge();
+
+    document.getElementById('statusLine').textContent =
+      `Cell #${cellIdx} · Step ${cell.step}/${state.divisions} (Oct ${cell.octave}) · ${cell.freq.toFixed(1)} Hz · (${cell.nx.toFixed(2)}, ${cell.ny.toFixed(2)})`;
+
+    if (!sustained) {
+      setTimeout(() => triggerCellNoteOff(cellIdx), duration * 1000);
+    }
+  }
+
+  function triggerCellNoteOff(cellIdx) {
+    const noteData = activeNotesMap.get(cellIdx);
+    if (!noteData || !audioCtx) return;
+    activeNotesMap.delete(cellIdx);
+
+    const idx = heldNotesList.findIndex(n => n.cellIdx === cellIdx);
+    if (idx !== -1) heldNotesList.splice(idx, 1);
+    updateChordDetectorBadge();
+
+    const now = audioCtx.currentTime;
+    const rel = state.adsr.release;
+    try {
+      noteData.masterGain.gain.cancelScheduledValues(now);
+      noteData.masterGain.gain.setValueAtTime(Math.max(0.0001, noteData.masterGain.gain.value), now);
+      noteData.masterGain.gain.linearRampToValueAtTime(0.0001, now + rel);
+    } catch (e) {}
+
+    noteData.voices.forEach(({ oscillator }) => {
+      try { oscillator.stop(now + rel + 0.02); } catch (e) {}
     });
+
+    setTimeout(() => {
+      noteData.voices.forEach(({ oscillator, filterNode, voiceGain, panner, driveNode, voiceKey }) => {
+        try {
+          oscillator.disconnect();
+          if (filterNode) filterNode.disconnect();
+          if (driveNode) driveNode.disconnect();
+          voiceGain.disconnect();
+          panner.disconnect();
+        } catch (e) {}
+        activeFiltersMap.delete(voiceKey);
+        activeDriveMap.delete(voiceKey);
+      });
+      try { noteData.masterGain.disconnect(); } catch (e) {}
+    }, rel * 1000 + 80);
+  }
+
+  // =========================================================================
+  // 7. EXACT 33-CHORD N-TET DETECTOR & CONVEX HULL FROM PitchClassVisualizer.js
+  // =========================================================================
+  const CHORD_LIBRARY = {
+    Major: [0, 4, 7], Minor: [0, 3, 7], Diminished: [0, 3, 6], Augmented: [0, 4, 8],
+    Sus2: [0, 2, 7], Sus4: [0, 5, 7], 'Dominant 7': [0, 4, 7, 10], 'Major 7': [0, 4, 7, 11],
+    'Minor 7': [0, 3, 7, 10], 'Minor Major 7': [0, 3, 7, 11], 'Half-Dim 7': [0, 3, 6, 10],
+    'Diminished 7': [0, 3, 6, 9], 'Aug Major 7': [0, 4, 8, 11], '7sus4': [0, 5, 7, 10],
+    Add9: [0, 4, 7, 14], mAdd9: [0, 3, 7, 14], '6': [0, 4, 7, 9], m6: [0, 3, 7, 9],
+    '6/9': [0, 4, 7, 9, 14], '9': [0, 4, 7, 10, 14], Maj9: [0, 4, 7, 11, 14],
+    m9: [0, 3, 7, 10, 14], '11': [0, 4, 7, 10, 14, 17], m11: [0, 3, 7, 10, 14, 17],
+    '13': [0, 4, 7, 10, 14, 21], Maj13: [0, 4, 7, 11, 14, 21], '7b5': [0, 4, 6, 10],
+    '7#5': [0, 4, 8, 10], '7b9': [0, 4, 7, 10, 13], '7#9': [0, 4, 7, 10, 15],
+    '7#11': [0, 4, 7, 10, 18], '5th Dyad': [0, 7], 'Octave': [0]
   };
-  bindSlider('slDensity', 'valDensity', 'subDensity', v => `${v}x Sub-Florets`, true);
-  bindSlider('slRipple', 'valRipple', 'rippleStrength', v => v.toFixed(2));
-  bindSlider('slSway', 'valSway', 'angleSway', v => v.toFixed(2) + '°');
-  bindSlider('slDiv', 'valDiv', 'divisions', v => `${v}-TET`, true);
-  bindSlider('slOct', 'valOct', 'octaves', v => v, true);
-  bindSlider('slDetune', 'valDetune', 'detuneCents', v => `${v} cents`);
-  bindSlider('slRelease', 'valRelease', 'releaseTime', v => v.toFixed(1) + 's');
-  document.getElementById('chkFilaments').addEventListener('change', e => { cfg.showFilaments = e.target.checked; });
-  document.getElementById('chkShimmer').addEventListener('change', e => { cfg.sympatheticShimmer = e.target.checked; });
 
-  // ============================================================================
-  // 5. ANIMATION & SYMPATHETIC RESONANCE LOOP
-  // ============================================================================
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const NORM_CHORD_LIBRARY = Object.entries(CHORD_LIBRARY).reduce((acc, [name, pattern]) => {
+    const pcSet = [...new Set(pattern.map(p => p % 12))].sort((a, b) => a - b);
+    acc[name] = pcSet.map(p => p / 12);
+    return acc;
+  }, {});
+
+  const NOTE_NAMES_12 = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  let detectedChordName = null;
+
+  function detectNTETChord() {
+    if (heldNotesList.length < 2) return null;
+    const divs = state.divisions;
+    const uniquePC = Array.from(new Set(heldNotesList.map(n => n.pitch % divs))).sort((a, b) => a - b);
+    if (uniquePC.length === 1) {
+      const rootLbl = divs === 12 ? NOTE_NAMES_12[uniquePC[0]] : `Step ${uniquePC[0]}`;
+      return `${rootLbl} Octave`;
+    }
+    for (let i = 0; i < uniquePC.length; i++) {
+      const root = uniquePC[i];
+      const currentSteps = uniquePC.map(p => (p - root + divs) % divs).sort((a, b) => a - b);
+      for (const [name, ratios] of Object.entries(NORM_CHORD_LIBRARY)) {
+        if (ratios.length !== currentSteps.length) continue;
+        const isMatch = ratios.every((ratio, idx) => Math.round(ratio * divs) === currentSteps[idx]);
+        if (isMatch) {
+          const rootLbl = divs === 12 ? NOTE_NAMES_12[root % 12] : `S${root}`;
+          return `${rootLbl} ${name}`;
+        }
+      }
+    }
+    return `${uniquePC.length}-Note Cluster`;
+  }
+
+  function updateChordDetectorBadge() {
+    detectedChordName = detectNTETChord();
+    document.getElementById('chordBadge').textContent =
+      detectedChordName ? `CHORD: ${detectedChordName}` : 'CHORD: —';
+  }
+
+  function getConvexHull(points) {
+    if (points.length <= 2) return points;
+    const sorted = [...points].sort((a, b) => (a.x !== b.x ? a.x - b.x : a.y - b.y));
+    const cross = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    const lower = [];
+    for (const p of sorted) {
+      while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
+        lower.pop();
+      }
+      lower.push(p);
+    }
+    const upper = [];
+    for (let i = sorted.length - 1; i >= 0; i--) {
+      const p = sorted[i];
+      while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
+        upper.pop();
+      }
+      upper.push(p);
+    }
+    upper.pop();
+    lower.pop();
+    return lower.concat(upper);
+  }
+
+  // =========================================================================
+  // 8. JON HOPKINS "NEON PATTERN DRUM" GENERATIVE GROOVE & MIC INPUT
+  // =========================================================================
+  let grooveTimer = null;
+  let grooveStep = 0;
+
+  function toggleNeonGroove() {
+    const btn = document.getElementById('btnGroove');
+    if (grooveTimer) {
+      clearInterval(grooveTimer);
+      grooveTimer = null;
+      btn.classList.remove('active');
+      btn.textContent = '▶ Neon Drum Groove';
+      return;
+    }
+    ensureAudioContext();
+    btn.classList.add('active');
+    btn.textContent = '⏹ Stop Neon Groove';
+
+    // Polyrhythmic Jon Hopkins "Neon Pattern Drum" pattern across low bass, mid spiral chord, & high glints
+    const patternIntervals = [0, 7, 12, 14, 7, 19, 10, 24, 0, 12, 7, 15, 5, 17, 22, 31];
+    grooveTimer = setInterval(() => {
+      if (activeCells.length === 0) return;
+      const divs = state.divisions;
+      const scaleFactor = divs / 12;
+
+      // 1. Deep bass pulse on beat (drives sustain[0] & transients[0])
+      if (grooveStep % 4 === 0) {
+        const bassRank = Math.min(activeCells.length - 1, Math.round((grooveStep % 8 === 0 ? 0 : 5) * scaleFactor));
+        const bassCell = activeCells.find(c => c.spiralRank === bassRank) || activeCells[0];
+        triggerCellNoteOn(bassCell.idx, false, 0.28);
+      }
+
+      // 2. Hypnotic arpeggio voices (drives sustain[1] & super_sustain[2] Fibonacci shell wave)
+      const semi = patternIntervals[grooveStep % patternIntervals.length];
+      const targetRank = Math.min(activeCells.length - 1, Math.round((12 + semi) * scaleFactor));
+      const arpCell = activeCells.find(c => c.spiralRank === targetRank) || activeCells[targetRank % activeCells.length];
+      triggerCellNoteOn(arpCell.idx, false, 0.21);
+
+      // 3. High crystalline overtone sparkle every 3rd step (triggers transients[4..5] GLINT_COLORS!)
+      if (grooveStep % 3 === 1) {
+        const hiRank = Math.min(activeCells.length - 1, activeCells.length - 1 - (grooveStep * 7) % Math.min(24, activeCells.length));
+        const hiCell = activeCells.find(c => c.spiralRank === hiRank) || activeCells[activeCells.length - 1];
+        triggerCellNoteOn(hiCell.idx, false, 0.11);
+      }
+
+      grooveStep++;
+    }, 155);
+  }
+
+  async function toggleMicInput() {
+    const btn = document.getElementById('btnMic');
+    ensureAudioContext();
+    if (micActive) {
+      if (micStreamSource) {
+        try { micStreamSource.disconnect(); } catch (e) {}
+        micStreamSource = null;
+      }
+      micActive = false;
+      btn.classList.remove('active');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      micStreamSource = audioCtx.createMediaStreamSource(stream);
+      micStreamSource.connect(analyserNode);
+      micActive = true;
+      btn.classList.add('active');
+      document.getElementById('statusLine').textContent =
+        'INMP441 Digital I2S Mic Simulation Active — Room audio feeding 6-band FFT AudioProcessor';
+    } catch (err) {
+      document.getElementById('statusLine').textContent =
+        'Microphone access unavailable — use Neon Drum Groove or QWERTY synth to drive LEDs';
+    }
+  }
+
+  // =========================================================================
+  // 9. MULBERRY PAPER TEXTURE & BAMBOO BACKPLATE RENDERER
+  // =========================================================================
+  let paperPatternCanvas = null;
+  function buildMulberryPaperTexture() {
+    paperPatternCanvas = document.createElement('canvas');
+    paperPatternCanvas.width = 256;
+    paperPatternCanvas.height = 256;
+    const pctx = paperPatternCanvas.getContext('2d');
+    pctx.clearRect(0, 0, 256, 256);
+
+    // Subtle organic mulberry fibers
+    for (let i = 0; i < 240; i++) {
+      const x = Math.random() * 256;
+      const y = Math.random() * 256;
+      const len = 14 + Math.random() * 34;
+      const ang = Math.random() * TAU;
+      pctx.strokeStyle = i % 3 === 0
+        ? 'rgba(255, 248, 232, 0.085)'
+        : 'rgba(30, 22, 16, 0.09)';
+      pctx.lineWidth = 0.7 + Math.random() * 1.1;
+      pctx.beginPath();
+      pctx.moveTo(x, y);
+      pctx.quadraticCurveTo(
+        x + Math.cos(ang + 0.4) * len * 0.5,
+        y + Math.sin(ang + 0.4) * len * 0.5,
+        x + Math.cos(ang) * len,
+        y + Math.sin(ang) * len
+      );
+      pctx.stroke();
+    }
+  }
+  buildMulberryPaperTexture();
+
+  // Hardware button & encoder queued state for next frame
+  let pendingButtonRelease = false;
+  let pendingEncoderDetents = 0;
+  let prevTimestamp = performance.now();
+  let startTimestamp = prevTimestamp;
+  let frameCounter = 0;
+
+  function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
     canvas.width = Math.floor(window.innerWidth * dpr);
     canvas.height = Math.floor(window.innerHeight * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  window.addEventListener('resize', resize);
-  buildFlora();
-  resize();
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+  buildVoronoiTopology();
 
-  let lastTime = performance.now();
+  // =========================================================================
+  // 10. MAIN RENDER LOOP (120fps / 60fps AudioProcessor + OrganicVibe + Voronoi)
+  // =========================================================================
+  const timeDomainSamples = new Float32Array(FFT_SIZE);
 
-  // Consonance helper: how close is ratio f1/f2 (folded into 1 octave) to 1:1, 3:2, 4:3, 5:4, 6:5
-  function harmonicSympathy(f1, f2) {
-    let ratio = f1 / f2;
-    while (ratio >= 2.0) ratio *= 0.5;
-    while (ratio < 1.0) ratio *= 2.0;
-    const targets = [
-      { r: 1.0, w: 1.0 },
-      { r: 1.5, w: 0.9 },
-      { r: 1.3333, w: 0.78 },
-      { r: 1.25, w: 0.72 },
-      { r: 1.2, w: 0.65 },
-      { r: 1.6667, w: 0.65 }
-    ];
-    let best = 0;
-    for (let i = 0; i < targets.length; i++) {
-      const diff = Math.abs(ratio - targets[i].r);
-      if (diff < 0.045) {
-        best = Math.max(best, (1 - diff / 0.045) * targets[i].w);
+  function renderFrame(now) {
+    const dtMs = Math.min(50, Math.max(1, now - prevTimestamp));
+    const dtUs = Math.floor(dtMs * 1000);
+    const elapsedUs = Math.floor((now - startTimestamp) * 1000);
+    prevTimestamp = now;
+    frameCounter++;
+
+    // 1. Sample Web Audio AnalyserNode into Jagi's exact 512-sample FFT AudioProcessor
+    if (analyserNode && audioCtx && audioCtx.state === 'running') {
+      analyserNode.getFloatTimeDomainData(timeDomainSamples);
+    } else {
+      timeDomainSamples.fill(0);
+    }
+    const audioFeats = audioProc.process(timeDomainSamples);
+
+    // Update 6-band meter bars
+    for (let b = 0; b < NUM_BANDS; b++) {
+      bandBarEls[b].raw.style.height = `${Math.max(3, audioFeats.bands[b] * 100).toFixed(0)}%`;
+      bandBarEls[b].tr.style.height  = `${Math.max(3, audioFeats.transients[b] * 100).toFixed(0)}%`;
+      bandBarEls[b].sus.style.height = `${Math.max(3, audioFeats.sustain[b] * 100).toFixed(0)}%`;
+      bandBarEls[b].sup.style.height = `${Math.max(3, audioFeats.super_sustain[b] * 100).toFixed(0)}%`;
+    }
+
+    // 2. Run Firmware Sketch (OrganicVibe or Rainbow Spiral)
+    const sketchParams = {
+      dt_us: dtUs,
+      elapsed_us: elapsedUs,
+      frame_index: frameCounter,
+      audio: audioFeats,
+      detents: pendingEncoderDetents,
+      pressed: false,
+      released: pendingButtonRelease,
+      preview: false
+    };
+    pendingEncoderDetents = 0;
+    pendingButtonRelease = false;
+
+    if (state.sketchMode === 'rainbow') {
+      // Exact Jagi C blog post shader + util.rs hsv_to_rgb_rainbow
+      const seconds = elapsedUs / 1_000_000.0;
+      const bassBoost = audioFeats.sustain[0] * 1.6 + audioFeats.transients[1];
+      for (let i = 0; i < activeCells.length; i++) {
+        const c = activeCells[i];
+        const spiral = Math.sin(c.theta * 2.0 + c.r * 5.0 - seconds * (2.0 + bassBoost));
+        const brightness = 0.28 + 0.72 * ((spiral + 1.0) * 0.5);
+        const hue = (c.theta / TAU * 360 + c.r * 140 + seconds * 45) % 360;
+        c.ledRgb = hsv_to_rgb_rainbow(hue, 0.88, Math.min(1, brightness + audioFeats.transients[4] * 0.4));
       }
+    } else {
+      // Exact OrganicVibe::render from esp32_phyllotaxis/src/sketches.rs
+      organicVibe.render(activeCells, sketchParams);
     }
-    return best;
-  }
 
-  function render(now) {
-    const dt = Math.min((now - lastTime) * 0.001, 0.05);
-    const elapsed = now * 0.001;
-    lastTime = now;
-    const W = window.innerWidth, H = window.innerHeight;
-    const cx = W * 0.5, cy = H * 0.5;
+    // 3. Draw Physical Bamboo Backplate + CadQuery Voronoi Cellular Matrix
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    ctx.clearRect(0, 0, W, H);
 
-    const bg = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(W, H) * 0.62);
-    bg.addColorStop(0, '#091d16');
-    bg.addColorStop(0.6, '#030d0a');
-    bg.addColorStop(1, '#010504');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
+    const cx = W * 0.5;
+    const cy = H * 0.51;
+    const boardRadius = Math.min(W, H) * 0.425;
 
-    const totalNotes = noteSeeds.length;
-    const maxR = Math.min(W, H) * 0.43;
-    const c = maxR / Math.sqrt(totalNotes + 1.5);
-    // Gentle organic divergence-angle sway
-    const liveAngle = (cfg.baseAngleDeg + Math.sin(elapsed * 0.65) * cfg.angleSway) * Math.PI / 180;
+    // Routed Bamboo Circular Backplate Rim
+    ctx.save();
+    const bambooGrad = ctx.createRadialGradient(cx, cy, boardRadius * 0.85, cx, cy, boardRadius * 1.13);
+    bambooGrad.addColorStop(0, '#1e1610');
+    bambooGrad.addColorStop(0.92, '#2d2016');
+    bambooGrad.addColorStop(0.97, '#4a3525');
+    bambooGrad.addColorStop(1, '#120d09');
+    ctx.fillStyle = bambooGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, boardRadius * 1.12, 0, TAU);
+    ctx.fill();
 
-    const activeSeeds = [];
-    for (let i = 0; i < totalNotes; i++) {
-      const s = noteSeeds[i];
-      const r = c * Math.sqrt(s.index + 0.65);
-      const theta = s.index * liveAngle;
-      s.x = cx + r * Math.cos(theta);
-      s.y = cy + r * Math.sin(theta);
-      s.angle = theta;
+    // Dark 3D-printed CadQuery Voronoi shell base
+    ctx.fillStyle = '#0e0c0b';
+    ctx.beginPath();
+    ctx.arc(cx, cy, boardRadius * 1.07, 0, TAU);
+    ctx.fill();
+    ctx.restore();
 
-      // Damped spring physics on floret scale
-      const force = (1.0 - s.scale) * 28.0;
-      s.vScale = (s.vScale + force * dt) * 0.86;
-      s.scale += s.vScale * dt * 8.0;
+    // Convert CadQuery wall thickness (mm) to normalized unit-circle offset
+    const insetNorm = (state.wallThicknessMm * 0.0082) * (state.topology === 'voronoi190' ? 0.75 : 1.0);
 
-      if (s.held || s.sustained) {
-        s.glow = Math.min(1.0, s.glow + dt * 6.5);
-        activeSeeds.push(s);
-      } else if (s.glow > 0) {
-        s.glow = Math.max(0, s.glow - dt / Math.max(0.2, cfg.releaseTime));
-        if (s.glow > 0.1) activeSeeds.push(s);
+    // 4. Render each Voronoi Cell Cavity + Diffused LED Light + Mulberry Paper
+    for (let i = 0; i < activeCells.length; i++) {
+      const cell = activeCells[i];
+
+      // Decay played note & sympathetic energy
+      const isHeld = activeNotesMap.has(i);
+      if (isHeld) {
+        cell.noteEnergy = 1.0;
+      } else {
+        cell.noteEnergy *= Math.pow(0.92, dtMs / 16.67);
       }
-    }
+      cell.sympathyEnergy *= Math.pow(0.93, dtMs / 16.67);
 
-    // Update expanding wave ripples
-    for (let i = ripples.length - 1; i >= 0; i--) {
-      const rp = ripples[i];
-      rp.radius += dt * 260;
-      rp.amp -= dt * 0.75;
-      if (rp.amp <= 0) ripples.splice(i, 1);
-    }
+      let rgb = { ...cell.ledRgb };
 
-    // 1. Render interstitial micro-florets (filling the gaps between notes!)
-    for (let i = 0; i < subFlorets.length; i++) {
-      const sf = subFlorets[i];
-      const r = c * Math.sqrt(sf.fracN + 0.65);
-      const theta = sf.fracN * liveAngle;
-      let bx = cx + r * Math.cos(theta);
-      let by = cy + r * Math.sin(theta);
-
-      let sympathy = 0;
-      let leanX = 0, leanY = 0;
-
-      // Check harmonic sympathy & proximity to active note seeds
-      for (let a = 0; a < activeSeeds.length; a++) {
-        const act = activeSeeds[a];
-        const dx = act.x - bx, dy = act.y - by;
-        const dist = Math.hypot(dx, dy) || 1;
-        const hSym = harmonicSympathy(sf.freq, act.freq) * act.glow;
-        const prox = Math.max(0, 1 - dist / 140) * act.glow;
-        const total = Math.max(hSym * 0.85, prox);
-        if (total > sympathy) sympathy = total;
-        if (dist < 150) {
-          const pull = (1 - dist / 150) * act.glow * 6.5 * cfg.rippleStrength;
-          leanX += (dx / dist) * pull;
-          leanY += (dy / dist) * pull;
+      // In Hybrid mode, blend played note & sympathetic harmonic glow into the OrganicVibe LED
+      if (state.sketchMode === 'hybrid') {
+        if (cell.sympathyEnergy > 0.02) {
+          rgb = rgbAdd(rgb, rgbLerp(rgbNew(0, 0, 0), rgbNew(45, 212, 191), cell.sympathyEnergy * 0.65));
+        }
+        if (cell.noteEnergy > 0.02) {
+          rgb = rgbAdd(rgb, rgbLerp(rgbNew(0, 0, 0), rgbNew(120, 255, 235), cell.noteEnergy * 0.95));
         }
       }
 
-      // Check passing spring ripples
-      for (let rp = 0; rp < ripples.length; rp++) {
-        const wave = ripples[rp];
-        const dx = bx - wave.x, dy = by - wave.y;
-        const dist = Math.hypot(dx, dy) || 1;
-        const band = Math.abs(dist - wave.radius);
-        if (band < 36) {
-          const push = (1 - band / 36) * wave.amp * 8.0 * cfg.rippleStrength;
-          leanX += (dx / dist) * push;
-          leanY += (dy / dist) * push;
-          sympathy = Math.max(sympathy, (1 - band / 36) * wave.amp * 0.85);
-        }
+      if (state.useGamma8) {
+        rgb = rgbGamma(rgb);
       }
 
-      sf.energy += (sympathy - sf.energy) * 0.18;
-      const fx = bx + leanX;
-      const fy = by + leanY;
-      const rad = 2.8 + sf.energy * 5.8;
+      // Compute shrunk cell polygon: CadQuery .offset2D(-wall_thickness/2)
+      const shrunk = insetPolygon(cell.poly, insetNorm);
+      if (shrunk.length < 3) continue;
 
+      const sx = cx + cell.nx * boardRadius;
+      const sy = cy - cell.ny * boardRadius;
+
+      // Build canvas path for shrunk Voronoi cell cavity
       ctx.beginPath();
-      ctx.arc(fx, fy, rad, 0, Math.PI * 2);
-      ctx.fillStyle = `hsla(${sf.hue}, 78%, ${32 + sf.energy * 42}%, ${0.28 + sf.energy * 0.62})`;
+      for (let v = 0; v < shrunk.length; v++) {
+        const vx = cx + shrunk[v][0] * boardRadius;
+        const vy = cy - shrunk[v][1] * boardRadius;
+        if (v === 0) ctx.moveTo(vx, vy);
+        else ctx.lineTo(vx, vy);
+      }
+      ctx.closePath();
+
+      // Mulberry paper radial diffusion gradient inside cell walls
+      const cellRadPx = boardRadius * (state.topology === 'hw90' ? 0.135 : 0.095);
+      const cellGrad = ctx.createRadialGradient(sx, sy, cellRadPx * 0.06, sx, sy, cellRadPx);
+
+      // Center LED hot-spot shining through mulberry paper
+      const hotR = Math.min(255, rgb.r + 55);
+      const hotG = Math.min(255, rgb.g + 45);
+      const hotB = Math.min(255, rgb.b + 45);
+      cellGrad.addColorStop(0, `rgb(${hotR}, ${hotG}, ${hotB})`);
+      cellGrad.addColorStop(0.52, `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`);
+      cellGrad.addColorStop(1, `rgb(${(rgb.r * 0.52) | 0}, ${(rgb.g * 0.5) | 0}, ${(rgb.b * 0.52) | 0})`);
+
+      ctx.fillStyle = cellGrad;
       ctx.fill();
+
+      // Central SMD NeoPixel LED Hole glow (CadQuery total_shape.cut(led_hole))
+      const luminance = (rgb.r * 0.299 + rgb.g * 0.587 + rgb.b * 0.114) / 255;
+      if (luminance > 0.12 || cell.noteEnergy > 0.1) {
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 250, 240, ${Math.min(0.85, luminance * 0.65 + cell.noteEnergy * 0.4)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, cellRadPx * 0.16, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 3D-printed cell wall inner bevel highlight & active note border
+      if (isHeld || i === hoveredCellIdx) {
+        ctx.strokeStyle = isHeld ? '#5eead4' : 'rgba(255, 210, 150, 0.75)';
+        ctx.lineWidth = isHeld ? 2.4 : 1.5;
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.72)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+
+      // Optional QWERTY / Note label on cell
+      if (state.showLabels && (cell.keyLabel || isHeld || i === hoveredCellIdx)) {
+        ctx.fillStyle = isHeld
+          ? '#ffffff'
+          : 'rgba(255, 248, 235, 0.68)';
+        ctx.font = isHeld
+          ? '700 10px ui-monospace, SFMono-Regular, monospace'
+          : '600 9px ui-monospace, SFMono-Regular, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const lbl = cell.keyLabel || `${cell.step}`;
+        ctx.fillText(lbl, sx, sy);
+      }
     }
 
-    // 2. Render curved harmonic mycelium filaments connecting active notes
-    if (cfg.showFilaments && activeSeeds.length >= 2) {
+    // 5. Overlay Mulberry Paper Fibrous Texture across the Faceplate
+    if (state.mulberryPaper && paperPatternCanvas) {
       ctx.save();
-      for (let i = 0; i < activeSeeds.length; i++) {
-        for (let j = i + 1; j < activeSeeds.length; j++) {
-          const a = activeSeeds[i], b = activeSeeds[j];
-          const alpha = Math.min(a.glow, b.glow) * 0.7;
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          // Quadratic curve bending slightly toward center for organic botanical look
-          const midX = (a.x + b.x) * 0.42 + cx * 0.16;
-          const midY = (a.y + b.y) * 0.42 + cy * 0.16;
-          ctx.quadraticCurveTo(midX, midY, b.x, b.y);
-          ctx.lineWidth = 1.8 + alpha * 2;
-          ctx.strokeStyle = `rgba(82, 255, 168, ${alpha})`;
-          ctx.shadowColor = '#52ffa8';
-          ctx.shadowBlur = 14;
-          ctx.stroke();
-        }
+      ctx.beginPath();
+      ctx.arc(cx, cy, boardRadius * 1.05, 0, TAU);
+      ctx.clip();
+      const pat = ctx.createPattern(paperPatternCanvas, 'repeat');
+      if (pat) {
+        ctx.fillStyle = pat;
+        ctx.fillRect(cx - boardRadius * 1.1, cy - boardRadius * 1.1, boardRadius * 2.2, boardRadius * 2.2);
       }
       ctx.restore();
     }
 
-    // 3. Render playable note florets (organic botanical petals)
-    for (let i = 0; i < totalNotes; i++) {
-      const s = noteSeeds[i];
-      const baseR = (11.5 + (s.index / totalNotes) * 4.5) * s.scale * (1 + s.glow * 0.35);
-
-      ctx.save();
-      ctx.translate(s.x, s.y);
-      ctx.rotate(s.angle + Math.PI * 0.5);
-
-      if (s.glow > 0.05) {
-        ctx.shadowColor = `hsla(${s.hue}, 100%, 65%, 0.9)`;
-        ctx.shadowBlur = 22 * s.glow;
+    // 6. Harmonic Sympathy Ripples & 33-Chord N-TET Convex Hull Overlay (Hybrid Mode)
+    for (let r = activeRipples.length - 1; r >= 0; r--) {
+      const rip = activeRipples[r];
+      rip.radius += (dtMs / 1000) * 0.75;
+      rip.alpha *= Math.pow(0.93, dtMs / 16.67);
+      if (rip.alpha < 0.03) {
+        activeRipples.splice(r, 1);
+        continue;
       }
-
-      // Draw botanical seed petal
+      ctx.save();
+      ctx.strokeStyle = `rgba(94, 234, 212, ${rip.alpha.toFixed(3)})`;
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
-      ctx.ellipse(0, 0, baseR * 0.82, baseR * 1.18, 0, 0, Math.PI * 2);
-      ctx.fillStyle = s.glow > 0.05
-        ? `hsla(${s.hue}, 95%, ${52 + s.glow * 28}%, 0.92)`
-        : `hsla(${s.hue}, 65%, 28%, 0.78)`;
-      ctx.fill();
-      ctx.lineWidth = 1.4 + s.glow * 1.8;
-      ctx.strokeStyle = s.glow > 0.05 ? '#ffffff' : `hsla(${s.hue}, 80%, 62%, 0.55)`;
+      ctx.arc(cx + rip.nx * boardRadius, cy - rip.ny * boardRadius, rip.radius * boardRadius, 0, TAU);
       ctx.stroke();
       ctx.restore();
-
-      // Key & Frequency Label
-      if (s.keyLabel) {
-        ctx.font = '700 10px Inter, system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = s.glow > 0.1 ? '#04120c' : 'rgba(235, 255, 245, 0.9)';
-        ctx.fillText(s.keyLabel, s.x, s.y + 3.5);
-      }
     }
 
-    requestAnimationFrame(render);
+    if (state.sketchMode === 'hybrid' && heldNotesList.length >= 2) {
+      const pts = heldNotesList.map(n => {
+        const c = activeCells[n.cellIdx];
+        return { x: cx + c.nx * boardRadius, y: cy - c.ny * boardRadius };
+      });
+      const hull = getConvexHull(pts);
+      ctx.save();
+      ctx.beginPath();
+      hull.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      if (hull.length >= 3) ctx.closePath();
+      ctx.fillStyle = 'rgba(45, 212, 191, 0.13)';
+      if (hull.length >= 3) ctx.fill();
+      ctx.strokeStyle = 'rgba(94, 234, 212, 0.85)';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    requestAnimationFrame(renderFrame);
   }
-  requestAnimationFrame(render);
+
+  requestAnimationFrame(renderFrame);
+
+  // =========================================================================
+  // 11. INTERACTION: MOUSE CLICK/DRAG, MAC QWERTY, AND UI CONTROLS
+  // =========================================================================
+  function findNearestCellAtScreen(clientX, clientY) {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const cx = W * 0.5;
+    const cy = H * 0.51;
+    const boardRadius = Math.min(W, H) * 0.425;
+    const nx = (clientX - cx) / boardRadius;
+    const ny = -(clientY - cy) / boardRadius;
+    if (nx * nx + ny * ny > 1.25) return -1;
+
+    let bestIdx = -1;
+    let bestD2 = Infinity;
+    for (let i = 0; i < activeCells.length; i++) {
+      const dx = activeCells[i].nx - nx;
+      const dy = activeCells[i].ny - ny;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        bestIdx = i;
+      }
+    }
+    return bestD2 < 0.045 ? bestIdx : -1;
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    pointerDown = true;
+    const idx = findNearestCellAtScreen(e.clientX, e.clientY);
+    if (idx !== -1) {
+      lastDraggedCellIdx = idx;
+      triggerCellNoteOn(idx, true);
+    }
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    const idx = findNearestCellAtScreen(e.clientX, e.clientY);
+    hoveredCellIdx = idx;
+    if (pointerDown && idx !== -1 && idx !== lastDraggedCellIdx) {
+      if (lastDraggedCellIdx !== -1) triggerCellNoteOff(lastDraggedCellIdx);
+      lastDraggedCellIdx = idx;
+      triggerCellNoteOn(idx, true);
+    }
+  });
+
+  window.addEventListener('pointerup', () => {
+    pointerDown = false;
+    if (lastDraggedCellIdx !== -1) {
+      triggerCellNoteOff(lastDraggedCellIdx);
+      lastDraggedCellIdx = -1;
+    }
+  });
+
+  // Mac QWERTY Keyboard polyphonic handlers
+  const pressedKeys = new Set();
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      toggleNeonGroove();
+      return;
+    }
+    const k = e.key.toLowerCase();
+    if (keyToCellMap.has(k) && !pressedKeys.has(k)) {
+      pressedKeys.add(k);
+      const cellIdx = keyToCellMap.get(k);
+      triggerCellNoteOn(cellIdx, true);
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    const k = e.key.toLowerCase();
+    if (pressedKeys.has(k)) {
+      pressedKeys.delete(k);
+      if (keyToCellMap.has(k)) {
+        triggerCellNoteOff(keyToCellMap.get(k));
+      }
+    }
+  });
+
+  // Hardware buttons & settings panel controls
+  document.getElementById('btnGroove').addEventListener('click', toggleNeonGroove);
+  document.getElementById('btnMic').addEventListener('click', toggleMicInput);
+  document.getElementById('btnHwPress').addEventListener('click', () => {
+    pendingButtonRelease = true;
+  });
+  document.getElementById('btnEncLeft').addEventListener('click', () => {
+    pendingEncoderDetents -= 1;
+  });
+  document.getElementById('btnEncRight').addEventListener('click', () => {
+    pendingEncoderDetents += 1;
+  });
+
+  document.getElementById('panelToggle').addEventListener('click', () => {
+    document.getElementById('settingsPanel').classList.toggle('collapsed');
+  });
+
+  function bindSegmented(groupId, attr, cb) {
+    const group = document.getElementById(groupId);
+    group.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        group.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        cb(btn.dataset[attr]);
+      });
+    });
+  }
+
+  bindSegmented('sketchGroup', 'sketch', (val) => { state.sketchMode = val; });
+  bindSegmented('topoGroup', 'topo', (val) => {
+    state.topology = val;
+    buildVoronoiTopology();
+  });
+  bindSegmented('tetGroup', 'tet', (val) => {
+    state.divisions = parseInt(val, 10);
+    buildVoronoiTopology();
+  });
+  bindSegmented('qwertyGroup', 'qwerty', (val) => {
+    state.qwertyMode = val;
+    assignQwertyToCells();
+  });
+  bindSegmented('adsrGroup', 'adsr', (val) => {
+    state.adsr = { ...ADSR_PRESETS[val] };
+  });
+
+  document.getElementById('wallSlider').addEventListener('input', (e) => {
+    state.wallThicknessMm = parseFloat(e.target.value);
+    document.getElementById('wallVal').textContent = `${state.wallThicknessMm.toFixed(1)} mm`;
+  });
+  document.getElementById('chkPaper').addEventListener('change', (e) => {
+    state.mulberryPaper = e.target.checked;
+  });
+  document.getElementById('chkGamma').addEventListener('change', (e) => {
+    state.useGamma8 = e.target.checked;
+  });
+  document.getElementById('chkLabels').addEventListener('change', (e) => {
+    state.showLabels = e.target.checked;
+  });
+
+  document.getElementById('waveSlider').addEventListener('input', (e) => {
+    state.waveform = parseFloat(e.target.value);
+    const names = ['Sine', 'Sine-Tri', 'Triangle', 'Tri-Saw', 'Sawtooth', 'Saw-Square', 'Square'];
+    const lbl = names[Math.min(names.length - 1, Math.floor(state.waveform * names.length))];
+    document.getElementById('waveVal').textContent = `${state.waveform.toFixed(2)} (${lbl})`;
+    if (audioCtx) {
+      const pw = createMorphedWave(state.waveform);
+      activeNotesMap.forEach(nd => {
+        nd.voices.forEach(({ oscillator }) => {
+          try { oscillator.setPeriodicWave(pw); } catch (err) {}
+        });
+      });
+    }
+  });
+
+  function updateUnisonUI() {
+    state.unisonVoices = parseInt(document.getElementById('uniVoicesSlider').value, 10);
+    state.unisonDetune = parseFloat(document.getElementById('uniDetuneSlider').value);
+    document.getElementById('uniVal').textContent = `${state.unisonVoices}v · ${state.unisonDetune}¢`;
+  }
+  document.getElementById('uniVoicesSlider').addEventListener('input', updateUnisonUI);
+  document.getElementById('uniDetuneSlider').addEventListener('input', updateUnisonUI);
+
+  function updateFilterUI() {
+    state.filterFreq = parseFloat(document.getElementById('cutoffSlider').value);
+    state.filterQ = parseFloat(document.getElementById('qSlider').value);
+    document.getElementById('filtVal').textContent = `${Math.round(state.filterFreq)}Hz · Q ${state.filterQ.toFixed(1)}`;
+    if (audioCtx) {
+      const now = audioCtx.currentTime;
+      activeFiltersMap.forEach(fn => {
+        try {
+          fn.frequency.setTargetAtTime(state.filterFreq, now, 0.02);
+          fn.Q.setTargetAtTime(state.filterQ, now, 0.02);
+        } catch (err) {}
+      });
+    }
+  }
+  document.getElementById('cutoffSlider').addEventListener('input', updateFilterUI);
+  document.getElementById('qSlider').addEventListener('input', updateFilterUI);
+
+  function updateDriveUI() {
+    state.filterEnvAmount = parseFloat(document.getElementById('fEnvSlider').value);
+    state.filterDrive = parseFloat(document.getElementById('driveSlider').value);
+    const sign = state.filterEnvAmount >= 0 ? '+' : '';
+    document.getElementById('driveVal').textContent = `${sign}${state.filterEnvAmount}Hz · Drv ${state.filterDrive.toFixed(1)}`;
+    if (audioCtx) {
+      const curve = makeDistortionCurve(state.filterDrive);
+      activeDriveMap.forEach(dn => {
+        try { dn.curve = curve; } catch (err) {}
+      });
+    }
+  }
+  document.getElementById('fEnvSlider').addEventListener('input', updateDriveUI);
+  document.getElementById('driveSlider').addEventListener('input', updateDriveUI);
+
+  // Optional Web MIDI support
+  if (navigator.requestMIDIAccess) {
+    navigator.requestMIDIAccess().then((midi) => {
+      midi.inputs.forEach((input) => {
+        input.onmidimessage = (msg) => {
+          const [cmd, note, vel] = msg.data;
+          const cellIdx = Math.max(0, Math.min(activeCells.length - 1, note - 36));
+          if ((cmd & 0xf0) === 0x90 && vel > 0) triggerCellNoteOn(cellIdx, true);
+          else if ((cmd & 0xf0) === 0x80 || ((cmd & 0xf0) === 0x90 && vel === 0)) triggerCellNoteOff(cellIdx);
+        };
+      });
+    }).catch(() => {});
+  }
 })();
 </script>
 </body>

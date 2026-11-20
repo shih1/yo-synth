@@ -3,169 +3,685 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Phyllotaxis v3 — Divergence Drift & Pollen Storm (High Entropy)</title>
+<title>Phyllotaxis v3 — 3D Spiral Tower, Divergence Drift & Jagi Phyllotaxis Wave Synthesizer</title>
 <style>
   :root {
-    --bg: #04010a;
-    --panel: rgba(18, 8, 28, 0.86);
-    --border: rgba(255, 148, 210, 0.3);
+    --bg: #030108;
+    --panel: rgba(14, 10, 24, 0.86);
+    --border: rgba(255, 119, 200, 0.28);
     --magenta: #ff77c8;
     --amber: #ffb84d;
-    --cyan: #5ce1e6;
-    --text: #fff2fb;
-    --muted: #b88ead;
+    --cyan: #22d3ee;
+    --teal: #2dd4bf;
+    --text: #f8f0fc;
+    --muted: #a68bb5;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; color: var(--text); }
-  canvas#ptCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "JetBrains Mono", sans-serif;
+    color: var(--text);
+  }
+  canvas#mainCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: grab;
+  }
+  canvas#mainCanvas:active { cursor: grabbing; }
 
+  /* TOP BAR */
   .hud-top {
-    position: fixed; top: 14px; left: 16px; right: 16px; z-index: 20;
-    display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
+    position: fixed; top: 12px; left: 14px; right: 14px; z-index: 30;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none; gap: 12px;
   }
   .title-card {
     pointer-events: auto;
     background: var(--panel); border: 1px solid var(--border);
-    backdrop-filter: blur(12px); border-radius: 12px; padding: 10px 14px;
-    display: flex; flex-direction: column; gap: 4px;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.65);
+    backdrop-filter: blur(14px); border-radius: 14px; padding: 10px 14px;
+    display: flex; flex-direction: column; gap: 6px;
+    box-shadow: 0 10px 36px rgba(0,0,0,0.7);
+    max-width: 610px;
   }
-  .title-row { display: flex; align-items: center; gap: 8px; }
+  .title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .pill {
-    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
     padding: 2px 8px; border-radius: 999px;
-    background: rgba(255, 119, 200, 0.18); color: var(--magenta); border: 1px solid rgba(255, 119, 200, 0.45);
+    background: rgba(255, 119, 200, 0.16); color: var(--magenta);
+    border: 1px solid rgba(255, 119, 200, 0.45);
+  }
+  .pill-cyan {
+    background: rgba(34, 211, 238, 0.14); color: var(--cyan);
+    border-color: rgba(34, 211, 238, 0.45);
+  }
+  .chord-badge {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.12em;
+    padding: 2px 10px; border-radius: 999px;
+    background: rgba(45, 212, 191, 0.16); color: var(--teal);
+    border: 1px solid rgba(45, 212, 191, 0.5);
   }
   .title-card h1 { font-size: 14px; font-weight: 700; color: #fff; }
-  .title-card p { font-size: 11px; color: var(--muted); }
-  .status-line { font-size: 11px; color: var(--amber); font-family: ui-monospace, SFMono-Regular, monospace; margin-top: 2px; }
+  .status-line {
+    font-size: 11px; color: var(--amber);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+  }
+  .quick-bar {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px;
+  }
+  .q-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: var(--text); font-size: 11px; font-weight: 600;
+    padding: 5px 10px; border-radius: 8px; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .q-btn:hover { border-color: var(--magenta); color: #fff; }
+  .q-btn.active {
+    background: rgba(255, 119, 200, 0.25);
+    border-color: var(--magenta); color: #fff;
+    box-shadow: 0 0 12px rgba(255, 119, 200, 0.35);
+  }
+  .q-btn.cyan-active {
+    background: rgba(34, 211, 238, 0.22);
+    border-color: var(--cyan); color: #fff;
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
+  }
 
-  .settings-wrap { pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  /* RIGHT SETTINGS DRAWER */
+  .settings-wrap {
+    pointer-events: auto;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  }
   .toggle-btn {
     background: var(--panel); border: 1px solid var(--border); color: var(--magenta);
-    padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 600;
-    cursor: pointer; backdrop-filter: blur(10px);
+    padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
+    cursor: pointer; backdrop-filter: blur(12px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
   }
   .settings-panel {
-    width: 320px; max-height: calc(100vh - 90px); overflow-y: auto;
+    width: 340px; max-height: calc(100vh - 75px); overflow-y: auto;
     background: var(--panel); border: 1px solid var(--border);
-    backdrop-filter: blur(12px); border-radius: 12px; padding: 14px;
-    display: flex; flex-direction: column; gap: 11px;
-    box-shadow: 0 12px 40px rgba(0,0,0,0.65);
+    backdrop-filter: blur(16px); border-radius: 14px; padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 14px 44px rgba(0,0,0,0.8);
   }
   .settings-panel.collapsed { display: none; }
   .sec-title {
-    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
-    color: var(--magenta); border-bottom: 1px solid rgba(255, 119, 200, 0.2); padding-bottom: 4px;
+    font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.09em;
+    color: var(--magenta); border-bottom: 1px solid rgba(255, 119, 200, 0.22);
+    padding-bottom: 3px; margin-top: 2px;
+    display: flex; justify-content: space-between; align-items: center;
   }
-  .ctrl { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl { display: flex; flex-direction: column; gap: 3px; }
   .ctrl-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--text); }
-  .ctrl-val { color: var(--amber); font-family: ui-monospace, monospace; }
+  .ctrl-val { color: var(--amber); font-family: ui-monospace, monospace; font-size: 10.5px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   input[type="range"] {
     -webkit-appearance: none; appearance: none; width: 100%; height: 4px;
     background: rgba(255, 119, 200, 0.22); border-radius: 2px; outline: none;
   }
   input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%;
+    -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%;
     background: var(--magenta); cursor: pointer; box-shadow: 0 0 8px var(--magenta);
   }
-  .seg-group { display: flex; flex-wrap: wrap; gap: 4px; background: rgba(0,0,0,0.35); padding: 3px; border-radius: 8px; border: 1px solid rgba(255,119,200,0.2); }
-  .seg-btn {
-    flex: 1; min-width: 48px; background: transparent; border: none; color: var(--muted);
-    padding: 5px 6px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;
+  .seg-group {
+    display: flex; flex-wrap: wrap; gap: 3px;
+    background: rgba(0,0,0,0.4); padding: 3px; border-radius: 8px;
+    border: 1px solid rgba(255,119,200,0.18);
   }
-  .seg-btn.active { background: rgba(255, 119, 200, 0.26); color: #fff; }
-  .chk-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
-  .chk-row input { accent-color: var(--magenta); cursor: pointer; }
+  .seg-btn {
+    flex: 1; min-width: 42px; background: transparent; border: none; color: var(--muted);
+    padding: 4px 5px; border-radius: 5px; font-size: 10px; font-weight: 700; cursor: pointer;
+  }
+  .seg-btn.active { background: rgba(255, 119, 200, 0.28); color: #fff; }
 
-  .footer-hint {
-    position: fixed; bottom: 12px; left: 16px; z-index: 20;
-    background: var(--panel); border: 1px solid var(--border);
-    backdrop-filter: blur(10px); border-radius: 10px; padding: 7px 12px;
-    font-size: 11px; color: var(--muted); pointer-events: none;
+  /* DOCKABLE BOTTOM HUD: WAVEVIEW 3D SPECTROSCOPE + STEREO MASTER MONITOR + PITCH CLASS RING */
+  .dock-hud {
+    position: fixed; left: 14px; bottom: 12px; z-index: 25;
+    display: flex; align-items: flex-end; gap: 10px;
+    pointer-events: none;
+  }
+  .dock-hud.hidden { display: none; }
+  .hud-card {
+    pointer-events: auto;
+    background: rgba(10, 10, 18, 0.88);
+    border: 1px solid rgba(34, 211, 238, 0.28);
+    backdrop-filter: blur(14px);
+    border-radius: 12px; padding: 8px 10px;
+    box-shadow: 0 10px 32px rgba(0,0,0,0.75);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .hud-card-header {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--cyan);
+  }
+  .scheme-bar { display: flex; gap: 3px; flex-wrap: wrap; }
+  .scheme-btn {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+    color: #94a3b8; font-size: 9px; font-weight: 700; text-transform: uppercase;
+    padding: 2px 5px; border-radius: 4px; cursor: pointer;
+  }
+  .scheme-btn.active { background: var(--cyan); color: #020617; border-color: var(--cyan); }
+  canvas.hud-canvas {
+    background: rgb(8, 8, 15);
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.08);
+    display: block;
   }
 </style>
 </head>
 <body>
-<canvas id="ptCanvas"></canvas>
+<canvas id="mainCanvas"></canvas>
 
+<!-- TOP BAR -->
 <div class="hud-top">
   <div class="title-card">
     <div class="title-row">
       <span class="pill">Phyllotaxis v3 · High Entropy</span>
-      <h1>Divergence Drift & Pollen Swarm</h1>
+      <span class="pill pill-cyan" id="modeBadge">3D Tower ⇄ Jagi Voronoi Dome</span>
+      <span class="chord-badge" id="chordBadge">CHORD: —</span>
     </div>
-    <p>Dynamic divergence angle α warps spiral parastichies while 2,200 microtonal pollen particles swarm active chords</p>
-    <div class="status-line" id="statusLine">Live α = 137.508° · Hold keys or drag across the field for continuous microtonal glissando</div>
+    <h1>3D Spiral Tower, Divergence Drift & Jagi Phyllotaxis Wave Synthesizer</h1>
+    <div class="status-line" id="statusLine">Live α = 137.508° · Morph: 0.55 · Drag to orbit 3D Tower or switch to Ribbon Glissando</div>
+    <div class="quick-bar">
+      <button class="q-btn" id="btnMorphDome" title="2D Jagi Voronoi Phyllotaxis Dome">🌻 Jagi Dome (0.0)</button>
+      <button class="q-btn active" id="btnMorphHybrid" title="2.5D Hybrid Phyllotaxis Dome + 3D Helix">🌀 Hybrid Spire (0.55)</button>
+      <button class="q-btn" id="btnMorphTower" title="Full 3D Spiral Tower (SpiralTowerVisualizer.js)">🗼 3D Spiral Tower (1.0)</button>
+      <button class="q-btn" id="btnAutoArp" title="Generative Microtonal Chord Drift & Arpeggiator">✨ Auto-Arp: OFF</button>
+      <button class="q-btn" id="btnDragMode" title="Toggle pointer drag between 3D Orbit Rotation and Microtonal Ribbon Glissando">🖱 Drag: 3D Orbit + Click Note</button>
+      <button class="q-btn cyan-active" id="btnToggleDock" title="Show/Hide 3D Waterfall Spectroscope & Stereo Vectorscope">📊 3D Wave & Vectorscope</button>
+    </div>
   </div>
 
+  <!-- RIGHT SYNTH & GEOMETRY DRAWER -->
   <div class="settings-wrap">
-    <button class="toggle-btn" id="toggleSettingsBtn">⚙ Tuning, Layout & Drift</button>
+    <button class="toggle-btn" id="toggleSettingsBtn">⚙ Synth FX, 3D Morph & N-TET</button>
     <div class="settings-panel" id="settingsPanel">
-      <div class="sec-title">Keyboard Input Layout</div>
+      <div class="sec-title">
+        <span>1. 3D Tower ⇄ Jagi Dome & Divergence (α)</span>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>2D Jagi Voronoi Dome ⇄ 3D Spiral Tower</span><span class="ctrl-val" id="valMorph">0.55</span></div>
+        <input type="range" id="slMorph" min="0" max="1" step="0.01" value="0.55" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Angle Mode</span><span class="ctrl-val" id="valAngleMode">Golden Drift</span></div>
+        <div class="seg-group" id="angleModeGroup">
+          <button class="seg-btn active" data-mode="golden">137.508° Golden Drift</button>
+          <button class="seg-btn" data-mode="ntet">360°/N Pitch-Aligned Tower</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Drift Δα</span><span class="ctrl-val" id="valDrift">0.45°</span></div>
+          <input type="range" id="slDrift" min="0" max="3.0" step="0.05" value="0.45" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Drift Speed</span><span class="ctrl-val" id="valSpeed">0.40</span></div>
+          <input type="range" id="slSpeed" min="0" max="2.0" step="0.05" value="0.40" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Jagi Palette</span><span class="ctrl-val" id="valPalette">Auto</span></div>
+          <div class="seg-group" id="paletteGroup">
+            <button class="seg-btn active" data-pal="-1">Auto</button>
+            <button class="seg-btn" data-pal="0">P1</button>
+            <button class="seg-btn" data-pal="1">P2</button>
+            <button class="seg-btn" data-pal="2">P3</button>
+            <button class="seg-btn" data-pal="3">P4</button>
+          </div>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Pollen Swirl</span><span class="ctrl-val" id="valTurb">1.50</span></div>
+          <input type="range" id="slTurb" min="0.1" max="3.5" step="0.1" value="1.50" />
+        </div>
+      </div>
+
+      <div class="sec-title"><span>2. Microtonal N-TET & Mac QWERTY</span></div>
       <div class="ctrl">
         <div class="seg-group" id="layoutToggle">
           <button class="seg-btn active" data-layout="spiral">Spiral 2-Tier (Z..M / Q..=)</button>
-          <button class="seg-btn" data-layout="piano">Piano Chromatic</button>
+          <button class="seg-btn" data-layout="piano">Piano Chromatic (A W S E...)</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Divisions (N-TET)</span><span class="ctrl-val" id="valDiv">19-TET</span></div>
+          <input type="range" id="slDiv" min="5" max="53" step="1" value="19" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Octaves</span><span class="ctrl-val" id="valOct">4</span></div>
+          <input type="range" id="slOct" min="2" max="6" step="1" value="4" />
+        </div>
+      </div>
+      <div class="seg-group" id="tetPresets">
+        <button class="seg-btn" data-tet="12">12-TET</button>
+        <button class="seg-btn active" data-tet="19">19-TET</button>
+        <button class="seg-btn" data-tet="24">24-TET</button>
+        <button class="seg-btn" data-tet="31">31-TET</button>
+        <button class="seg-btn" data-tet="53">53-TET</button>
+      </div>
+
+      <div class="sec-title"><span>3. 2048-Harmonic Wave Morph & Unison (useSynthFX)</span></div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Wave Morph (Sine → Tri → Saw → Sq)</span><span class="ctrl-val" id="valWave">0.48 (Tri-Saw)</span></div>
+        <input type="range" id="slWave" min="0" max="1" step="0.01" value="0.48" />
+      </div>
+      <div class="grid-2">
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Unison Voices</span><span class="ctrl-val" id="valVoices">5</span></div>
+          <input type="range" id="slVoices" min="1" max="12" step="1" value="5" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Detune (cents)</span><span class="ctrl-val" id="valDetune">22 ct</span></div>
+          <input type="range" id="slDetune" min="0" max="80" step="1" value="22" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Stereo Blend</span><span class="ctrl-val" id="valBlend">0.75</span></div>
+          <input type="range" id="slBlend" min="0.1" max="1.0" step="0.05" value="0.75" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Reverb Wet</span><span class="ctrl-val" id="valReverb">0.38</span></div>
+          <input type="range" id="slReverb" min="0" max="0.9" step="0.02" value="0.38" />
         </div>
       </div>
 
-      <div class="sec-title">Divergence Drift & Pollen Entropy</div>
-      <div class="ctrl">
-        <div class="ctrl-head"><span>Divergence Drift Range (Δα)</span><span class="ctrl-val" id="valDrift">0.45°</span></div>
-        <input type="range" id="slDrift" min="0.0" max="2.5" step="0.05" value="0.45" />
+      <div class="sec-title"><span>4. Biquad Filter, Bipolar Env & 4x WaveShaper Drive</span></div>
+      <div class="seg-group" id="filterTypeGroup">
+        <button class="seg-btn active" data-ftype="lowpass">LP</button>
+        <button class="seg-btn" data-ftype="highpass">HP</button>
+        <button class="seg-btn" data-ftype="bandpass">BP</button>
+        <button class="seg-btn" data-ftype="notch">NT</button>
       </div>
-      <div class="ctrl">
-        <div class="ctrl-head"><span>Drift Speed</span><span class="ctrl-val" id="valSpeed">0.40</span></div>
-        <input type="range" id="slSpeed" min="0.0" max="1.5" step="0.05" value="0.40" />
-      </div>
-      <div class="ctrl">
-        <div class="ctrl-head"><span>Pollen Vortex Turbulence</span><span class="ctrl-val" id="valTurb">1.60</span></div>
-        <input type="range" id="slTurb" min="0.2" max="3.5" step="0.1" value="1.60" />
-      </div>
-      <div class="ctrl">
-        <div class="ctrl-head"><span>Phosphor Trail Persistence</span><span class="ctrl-val" id="valTrail">0.86</span></div>
-        <input type="range" id="slTrail" min="0.5" max="0.96" step="0.01" value="0.86" />
-      </div>
-
-      <div class="sec-title">Microtonal N-TET Tuning</div>
-      <div class="ctrl">
-        <div class="ctrl-head"><span>Divisions per Octave (N-TET)</span><span class="ctrl-val" id="valDiv">19-TET</span></div>
-        <input type="range" id="slDiv" min="5" max="53" step="1" value="19" />
-        <div class="seg-group" id="tetPresets" style="margin-top:3px;">
-          <button class="seg-btn" data-tet="12">12</button>
-          <button class="seg-btn active" data-tet="19">19</button>
-          <button class="seg-btn" data-tet="24">24</button>
-          <button class="seg-btn" data-tet="31">31</button>
-          <button class="seg-btn" data-tet="53">53</button>
+      <div class="grid-2">
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Cutoff</span><span class="ctrl-val" id="valCutoff">2600 Hz</span></div>
+          <input type="range" id="slCutoff" min="80" max="14000" step="20" value="2600" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Resonance Q</span><span class="ctrl-val" id="valQ">3.2</span></div>
+          <input type="range" id="slQ" min="0.5" max="18" step="0.1" value="3.2" />
         </div>
       </div>
-      <div class="ctrl">
-        <div class="ctrl-head"><span>Octaves</span><span class="ctrl-val" id="valOct">4</span></div>
-        <input type="range" id="slOct" min="2" max="6" step="1" value="4" />
+      <div class="grid-2">
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Env Amount</span><span class="ctrl-val" id="valEnvAmt">+2400 Hz</span></div>
+          <input type="range" id="slEnvAmt" min="-6000" max="8000" step="100" value="2400" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Soft-Clip Drive</span><span class="ctrl-val" id="valDrive">1.8</span></div>
+          <input type="range" id="slDrive" min="0" max="15" step="0.2" value="1.8" />
+        </div>
       </div>
 
-      <div class="sec-title">Angle-Coupled FM Synth</div>
-      <div class="ctrl">
-        <div class="ctrl-head"><span>FM Harmonicity Depth</span><span class="ctrl-val" id="valFM">1.4</span></div>
-        <input type="range" id="slFM" min="0.1" max="3.5" step="0.1" value="1.4" />
+      <div class="sec-title"><span>5. Amplitude ADSR Presets</span></div>
+      <div class="seg-group" id="adsrPresets">
+        <button class="seg-btn" data-preset="pluck">Pluck</button>
+        <button class="seg-btn active" data-preset="lead">Spiral Lead</button>
+        <button class="seg-btn" data-preset="pad">Lush Pad</button>
+        <button class="seg-btn" data-preset="glass">Organ Glass</button>
       </div>
-      <div class="ctrl">
-        <div class="ctrl-head"><span>Release Tail</span><span class="ctrl-val" id="valRelease">2.2s</span></div>
-        <input type="range" id="slRelease" min="0.4" max="5.0" step="0.1" value="2.2" />
+      <div class="grid-2">
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Attack</span><span class="ctrl-val" id="valAttack">0.03s</span></div>
+          <input type="range" id="slAttack" min="0.005" max="1.5" step="0.005" value="0.03" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Release</span><span class="ctrl-val" id="valRelease">1.8s</span></div>
+          <input type="range" id="slRelease" min="0.15" max="5.0" step="0.05" value="1.8" />
+        </div>
       </div>
     </div>
   </div>
 </div>
 
-<div class="footer-hint" id="footerHint">
-  <b>Spiral 2-Tier QWERTY</b>: Lower [Z..M , . / A..'] · Upper [Q..P [ ] \ 1..=] · Drag canvas for continuous microtonal pitch-glide
+<!-- BOTTOM DOCKABLE HUD: 3D WATERFALL SPECTROSCOPE (WaveView.js) + STEREO MASTER MONITOR + N-TET PITCH RING -->
+<div class="dock-hud" id="dockHud">
+  <!-- WaveView.js 3D Perspective Waterfall -->
+  <div class="hud-card">
+    <div class="hud-card-header">
+      <span>WaveView · 3D Perspective Waterfall (Drag/Wheel)</span>
+      <div class="scheme-bar" id="waveSchemeBar">
+        <button class="scheme-btn" data-scheme="cyan">Cyan</button>
+        <button class="scheme-btn active" data-scheme="fire">Fire</button>
+        <button class="scheme-btn" data-scheme="rainbow">Rainbow</button>
+        <button class="scheme-btn" data-scheme="space">Space</button>
+        <button class="scheme-btn" data-scheme="forest">Forest</button>
+        <button class="scheme-btn" data-scheme="electric">Electric</button>
+        <button class="scheme-btn" data-scheme="ocean">Ocean</button>
+        <button class="scheme-btn" data-scheme="mono">Mono</button>
+        <button class="scheme-btn active" id="btnWaveMode" title="Toggle 3D Mesh vs 2D Waterfall">3D</button>
+      </div>
+    </div>
+    <canvas id="waveCanvas" class="hud-canvas" width="440" height="175" style="cursor: grab;"></canvas>
+  </div>
+
+  <!-- StereoMasterMonitor.js Goniometer + L/R Ballistic VU Meters -->
+  <div class="hud-card">
+    <div class="hud-card-header">
+      <span>Stereo Master Monitor (L/R dB & Goniometer)</span>
+    </div>
+    <canvas id="stereoCanvas" class="hud-canvas" width="235" height="175"></canvas>
+  </div>
+
+  <!-- PitchClassVisualizer.js Convex Hull & N-TET Ring -->
+  <div class="hud-card">
+    <div class="hud-card-header">
+      <span>Pitch Class Hull</span>
+    </div>
+    <canvas id="pcCanvas" class="hud-canvas" width="175" height="175"></canvas>
+  </div>
 </div>
 
 <script>
 (() => {
   // ============================================================================
-  // 1. HIGH ENTROPY: DYNAMIC DIVERGENCE ANGLE DRIFT & 2,200 POLLEN SWARM
+  // 1. EXPANDED 31-CHORD N-TET LIBRARY (Ported from PitchClassVisualizer.js)
+  // ============================================================================
+  const CHORD_LIBRARY = {
+    Major: [0, 4, 7],
+    Minor: [0, 3, 7],
+    Diminished: [0, 3, 6],
+    Augmented: [0, 4, 8],
+    Sus2: [0, 2, 7],
+    Sus4: [0, 5, 7],
+    'Dominant 7': [0, 4, 7, 10],
+    'Major 7': [0, 4, 7, 11],
+    'Minor 7': [0, 3, 7, 10],
+    'Minor Major 7': [0, 3, 7, 11],
+    'Half-Diminished 7': [0, 3, 6, 10],
+    'Diminished 7': [0, 3, 6, 9],
+    'Augmented Major 7': [0, 4, 8, 11],
+    '7sus4': [0, 5, 7, 10],
+    Add9: [0, 4, 7, 14],
+    mAdd9: [0, 3, 7, 14],
+    '6': [0, 4, 7, 9],
+    m6: [0, 3, 7, 9],
+    '6/9': [0, 4, 7, 9, 14],
+    '9': [0, 4, 7, 10, 14],
+    Maj9: [0, 4, 7, 11, 14],
+    m9: [0, 3, 7, 10, 14],
+    '11': [0, 4, 7, 10, 14, 17],
+    m11: [0, 3, 7, 10, 14, 17],
+    '13': [0, 4, 7, 10, 14, 21],
+    Maj13: [0, 4, 7, 11, 14, 21],
+    '7b5': [0, 4, 6, 10],
+    '7#5': [0, 4, 8, 10],
+    '7b9': [0, 4, 7, 10, 13],
+    '7#9': [0, 4, 7, 10, 15],
+    '7#11': [0, 4, 7, 10, 18]
+  };
+
+  const NORM_CHORD_LIBRARY = Object.entries(CHORD_LIBRARY).reduce((acc, [name, pattern]) => {
+    const pcSet = [...new Set(pattern.map(p => p % 12))].sort((a, b) => a - b);
+    acc[name] = pcSet.map(p => p / 12);
+    return acc;
+  }, {});
+
+  function detectNTETChord(activeList, divisions) {
+    if (activeList.length < 2) return null;
+    const uniquePC = Array.from(new Set(activeList.map(n => n.step % divisions))).sort((a, b) => a - b);
+    if (uniquePC.length < 2) return null;
+
+    for (let i = 0; i < uniquePC.length; i++) {
+      const root = uniquePC[i];
+      const currentSteps = uniquePC.map(p => (p - root + divisions) % divisions).sort((a, b) => a - b);
+      for (const [name, ratios] of Object.entries(NORM_CHORD_LIBRARY)) {
+        if (ratios.length !== currentSteps.length) continue;
+        const isMatch = ratios.every((ratio, idx) => Math.round(ratio * divisions) === currentSteps[idx]);
+        if (isMatch) return `Step ${root} ${name}`;
+      }
+    }
+    if (uniquePC.length === 2) {
+      const interval = (uniquePC[1] - uniquePC[0] + divisions) % divisions;
+      return `Dyad (${interval}/${divisions} oct)`;
+    }
+    return `${uniquePC.length}-Note Cluster`;
+  }
+
+  function getConvexHull(points) {
+    if (points.length <= 2) return points;
+    const sorted = [...points].sort((a, b) => (a.x !== b.x ? a.x - b.x : a.y - b.y));
+    const cross = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    const lower = [];
+    for (const p of sorted) {
+      while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+      lower.push(p);
+    }
+    const upper = [];
+    for (let i = sorted.length - 1; i >= 0; i--) {
+      const p = sorted[i];
+      while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+      upper.push(p);
+    }
+    upper.pop(); lower.pop();
+    return lower.concat(upper);
+  }
+
+  // ============================================================================
+  // 2. JAGI STUDIO ESP32 PHYLLOTAXIS: ORGANIC VIBE & 6-BAND AGC AUDIO PROCESSOR
+  //    (Ported directly from esp32_phyllotaxis/src/sketches.rs & audio.rs)
+  // ============================================================================
+  const JAGI_PALETTES = [
+    { c1: [220, 20, 0],  c2: [255, 120, 20], c3: [255, 210, 60] },
+    { c1: [255, 0, 75],  c2: [200, 140, 0],  c3: [220, 220, 100] },
+    { c1: [255, 90, 0],  c2: [200, 255, 0],  c3: [100, 200, 140] },
+    { c1: [205, 0, 90],  c2: [255, 140, 0],  c3: [220, 120, 180] }
+  ];
+  const JAGI_GLINT_COLORS = [
+    [40, 200, 90], [0, 99, 190], [0, 140, 140],
+    [140, 140, 0], [110, 140, 110], [200, 150, 255],
+    [150, 230, 255], [255, 200, 150], [255, 255, 200]
+  ];
+
+  function rgbLerp(a, b, t) {
+    const c = Math.max(0, Math.min(1, t));
+    return [
+      (a[0] + (b[0] - a[0]) * c) | 0,
+      (a[1] + (b[1] - a[1]) * c) | 0,
+      (a[2] + (b[2] - a[2]) * c) | 0
+    ];
+  }
+  function rgbAdd(a, b) {
+    return [
+      Math.min(255, a[0] + b[0]) | 0,
+      Math.min(255, a[1] + b[1]) | 0,
+      Math.min(255, a[2] + b[2]) | 0
+    ];
+  }
+  function getJagiPaletteColor(angle, pal) {
+    const TAU = Math.PI * 2;
+    let t = angle % TAU;
+    if (t < 0) t += TAU;
+    t /= TAU;
+    const zone = t * 3.0;
+    if (zone < 1.0) return rgbLerp(pal.c1, pal.c2, zone);
+    if (zone < 2.0) return rgbLerp(pal.c2, pal.c3, zone - 1.0);
+    return rgbLerp(pal.c3, pal.c1, zone - 2.0);
+  }
+
+  // Port of Jagi audio.rs 6-band attack-hold-decay envelope followers
+  const JAGI_BAND_EDGES = [1, 3, 6, 16, 48, 128, 256];
+  const JAGI_MIN_BAND_MAX = [0.15, 0.12, 0.08, 0.05, 0.03, 0.02];
+  const jagiAudio = {
+    noiseFloor: new Float32Array(6),
+    bandMaxes: new Float32Array([0.15, 0.12, 0.08, 0.05, 0.03, 0.02]),
+    recentGlobalMax: 0.01,
+    bands: new Float32Array(6),
+    transients: new Float32Array(6),
+    sustain: new Float32Array(6),
+    superSustain: new Float32Array(6),
+    envT: Array.from({ length: 6 }, () => ({ hold: 0, state: 0 })),
+    envS: Array.from({ length: 6 }, () => ({ hold: 0, state: 0 })),
+    envSS: Array.from({ length: 6 }, () => ({ hold: 0, state: 0 }))
+  };
+
+  function stepJagiEnvelope(arr, idx, env, normalized, maxHold, decay) {
+    if (normalized > arr[idx]) env.state = 0; // Rising
+    if (env.state === 0) {
+      arr[idx] = normalized;
+      env.state = 1;
+      env.hold = 0;
+    } else if (env.state === 1) {
+      env.hold++;
+      if (env.hold > maxHold) env.state = 2;
+    } else {
+      arr[idx] = arr[idx] * decay + normalized * (1.0 - decay);
+    }
+  }
+
+  function updateJagiAudioFeatures(freqBytes) {
+    let curMax = 0;
+    const rawBand = new Float32Array(6);
+    for (let b = 0; b < 6; b++) {
+      const start = JAGI_BAND_EDGES[b];
+      const end = Math.min(freqBytes.length, JAGI_BAND_EDGES[b + 1]);
+      let sum = 0;
+      for (let i = start; i < end; i++) sum += freqBytes[i] / 255.0;
+      let val = sum / Math.max(1, end - start);
+
+      if (val < jagiAudio.noiseFloor[b]) {
+        jagiAudio.noiseFloor[b] = val;
+      } else {
+        jagiAudio.noiseFloor[b] = Math.min(0.08, jagiAudio.noiseFloor[b] + 0.0005);
+      }
+      const lo = jagiAudio.noiseFloor[b];
+      const hi = lo * 2.0 + 0.005;
+      if (val <= lo) val = 0;
+      else if (val < hi) {
+        const t = Math.max(0, Math.min(1, (val - lo) / (hi - lo)));
+        val *= t * t * (3 - 2 * t);
+      }
+      rawBand[b] = val;
+      if (val > curMax) curMax = val;
+    }
+
+    if (curMax > jagiAudio.recentGlobalMax) jagiAudio.recentGlobalMax = curMax;
+    else jagiAudio.recentGlobalMax = Math.max(0.01, jagiAudio.recentGlobalMax * 0.995);
+
+    for (let b = 0; b < 6; b++) {
+      const energy = rawBand[b];
+      if (energy > jagiAudio.bandMaxes[b]) jagiAudio.bandMaxes[b] = energy;
+      else jagiAudio.bandMaxes[b] = Math.max(JAGI_MIN_BAND_MAX[b], jagiAudio.bandMaxes[b] * 0.9995);
+
+      const globalNorm = energy / jagiAudio.recentGlobalMax;
+      const bandNorm = energy / jagiAudio.bandMaxes[b];
+      const norm = Math.min(1.0, 0.4 * globalNorm + 0.6 * bandNorm);
+      jagiAudio.bands[b] = norm;
+      stepJagiEnvelope(jagiAudio.transients, b, jagiAudio.envT[b], norm, 1, 0.80);
+      stepJagiEnvelope(jagiAudio.sustain, b, jagiAudio.envS[b], norm, 10, 0.94);
+      stepJagiEnvelope(jagiAudio.superSustain, b, jagiAudio.envSS[b], norm, 16, 0.97);
+    }
+  }
+
+  // Port of Jagi OrganicVibe state
+  const organicVibe = {
+    pulsePhase: 0,
+    rotDir: 1,
+    colorPhase: 0,
+    ambientPhase: 0,
+    pulseDir: 1,
+    spiralLevel: 0.25,
+    spiralRising: true,
+    glintColorIdx: 0,
+    glintSeed: 0.1337,
+    glintLevel: 0,
+    glintTriggerLevel: 0,
+    curPalIdx: 0,
+    tgtPalIdx: 2,
+    palElapsed: 0,
+    palTrans: 1.0,
+    lockedPalette: -1,
+    currentPalette: { c1: [...JAGI_PALETTES[0].c1], c2: [...JAGI_PALETTES[0].c2], c3: [...JAGI_PALETTES[0].c3] }
+  };
+
+  function stepOrganicVibe(dt) {
+    organicVibe.palElapsed += dt;
+    if (organicVibe.lockedPalette >= 0) {
+      const p = JAGI_PALETTES[organicVibe.lockedPalette];
+      organicVibe.currentPalette = { c1: [...p.c1], c2: [...p.c2], c3: [...p.c3] };
+    } else {
+      if (organicVibe.palElapsed > 14.0) {
+        organicVibe.palElapsed = 0;
+        organicVibe.curPalIdx = organicVibe.tgtPalIdx;
+        organicVibe.tgtPalIdx = (organicVibe.tgtPalIdx + 1) % JAGI_PALETTES.length;
+        organicVibe.palTrans = 0;
+      }
+      organicVibe.palTrans = Math.min(1.0, organicVibe.palTrans + dt * 0.25);
+      const s = organicVibe.palTrans * organicVibe.palTrans * (3 - 2 * organicVibe.palTrans);
+      const cur = JAGI_PALETTES[organicVibe.curPalIdx];
+      const tgt = JAGI_PALETTES[organicVibe.tgtPalIdx];
+      organicVibe.currentPalette.c1 = rgbLerp(cur.c1, tgt.c1, s);
+      organicVibe.currentPalette.c2 = rgbLerp(cur.c2, tgt.c2, s);
+      organicVibe.currentPalette.c3 = rgbLerp(cur.c3, tgt.c3, s);
+    }
+
+    if (organicVibe.spiralRising) {
+      organicVibe.spiralLevel += 0.036 * dt;
+      if (organicVibe.spiralLevel >= 0.6) { organicVibe.spiralLevel = 0.6; organicVibe.spiralRising = false; }
+    } else {
+      organicVibe.spiralLevel -= 0.12 * dt;
+      if (organicVibe.spiralLevel <= 0.05) { organicVibe.spiralLevel = 0.05; organicVibe.spiralRising = true; }
+    }
+
+    const a = jagiAudio;
+    organicVibe.pulsePhase = (organicVibe.pulsePhase + organicVibe.pulseDir * dt * 0.6 * (0.15 + a.sustain[0] * 2.0 + a.transients[0] * 2.0)) % (Math.PI * 2);
+    organicVibe.colorPhase = (organicVibe.colorPhase + dt * 0.25 * organicVibe.rotDir) % (Math.PI * 2);
+    organicVibe.ambientPhase = (organicVibe.ambientPhase + dt * 0.08) % (Math.PI * 2);
+
+    const hiTransient = 2.0 * Math.max(0.6 * a.transients[4], a.transients[5]);
+    if (hiTransient > 0.1 && (hiTransient > organicVibe.glintTriggerLevel || organicVibe.glintLevel < 0.1) && hiTransient > organicVibe.glintLevel) {
+      organicVibe.glintLevel = Math.max(0.5, Math.min(1.0, hiTransient));
+      organicVibe.glintTriggerLevel = hiTransient;
+      organicVibe.glintColorIdx = Math.floor(Math.random() * JAGI_GLINT_COLORS.length);
+      organicVibe.glintSeed = Math.floor(Math.random() * 1000) * 0.1337;
+    } else {
+      organicVibe.glintLevel *= Math.pow(0.992, dt * 120.0);
+    }
+    if (organicVibe.glintLevel < 0.001) organicVibe.glintLevel = 0;
+  }
+
+  function evaluateOrganicVibeCell(i, rNorm, theta) {
+    const a = jagiAudio;
+    let finalC = getJagiPaletteColor(theta + organicVibe.colorPhase, organicVibe.currentPalette);
+
+    // Breathing wave: sin(r * 12.0 - pulse_phase * 2.0)
+    let wave = (Math.sin(rNorm * 12.0 - organicVibe.pulsePhase * 2.0) + 1.0) * 0.5;
+    wave = Math.pow(wave, 1.4);
+    const pulseFactor = Math.pow(Math.max(a.sustain[1], 0.4 * a.transients[3]), 0.8);
+    const pulseIntensity = Math.min(1.0, wave * (0.28 + pulseFactor));
+    finalC = rgbLerp([22, 4, 14], finalC, pulseIntensity);
+
+    // 7-arm Fibonacci spiral shell: sin(7.0 * (theta_rotating - r * 4.0 * 2.39996))
+    const thetaRot = theta + organicVibe.ambientPhase;
+    const twistFactor = 4.0 * 2.39996;
+    const warpedTheta = thetaRot - rNorm * twistFactor;
+    const shellWave = Math.pow((Math.sin(7.0 * warpedTheta) + 1.0) * 0.5, 3.0);
+    let shellColor = rgbLerp([180, 0, 110], [0, 110, 45], pulseIntensity);
+    shellColor = rgbLerp([0, 0, 0], shellColor, Math.max(organicVibe.spiralLevel, a.superSustain[2]));
+    shellColor = rgbLerp([0, 0, 0], shellColor, shellWave);
+    finalC = rgbAdd(shellColor, finalC);
+
+    // High-frequency golden-ratio glints: sin(i * 1.618 + glint_seed) > 0.96
+    if (organicVibe.glintLevel > 0.04) {
+      const noise = Math.sin(i * 1.6180339 + organicVibe.glintSeed);
+      if (noise > 0.93) {
+        const masking = Math.pow(1.0 - Math.min(1, pulseIntensity * 0.8), 2.5);
+        const brightness = organicVibe.glintLevel * masking;
+        const col = rgbLerp([0, 0, 0], JAGI_GLINT_COLORS[organicVibe.glintColorIdx], brightness);
+        finalC = rgbAdd(finalC, col);
+      }
+    }
+    return finalC;
+  }
+
+  // ============================================================================
+  // 3. CONFIGURATION & STATE
   // ============================================================================
   const SPIRAL_LOWER = ['z','x','c','v','b','n','m',',','.','/','a','s','d','f','g','h','j','k','l',';',"'"];
   const SPIRAL_UPPER = ['q','w','e','r','t','y','u','i','o','p','[',']','\\','1','2','3','4','5','6','7','8','9','0','-','='];
@@ -175,31 +691,357 @@
     layout: 'spiral',
     divisions: 19,
     octaves: 4,
+    baseFreq: 130.81, // C3
+    morph3D: 0.55,    // 0.0 = 2D Jagi Voronoi Dome, 1.0 = 3D Spiral Tower
+    angleMode: 'golden', // 'golden' (137.508 + drift) or 'ntet' (360 / divisions)
     goldenAngle: 137.507764,
     driftRange: 0.45,
     driftSpeed: 0.40,
-    turbulence: 1.60,
-    trailPersistence: 0.86,
-    baseFreq: 130.81,
-    fmDepth: 1.4,
-    releaseTime: 2.2,
-    sustainPedal: false
+    turbulence: 1.50,
+    dragMode: 'orbit', // 'orbit' or 'gliss'
+    autoArp: false,
+    sustainPedal: false,
+    // Synth FX (useSynthFX.js + useNoteLifecycle.js)
+    waveform: 0.48,
+    unison: { voices: 5, detune: 22, blend: 0.75 },
+    filter: { enabled: true, type: 'lowpass', frequency: 2600, Q: 3.2, gain: 0, drive: 1.8 },
+    filterEnv: { amount: 2400, attack: 0.02, decay: 0.35, sustain: 0.35, release: 0.8 },
+    adsr: { attack: 0.03, decay: 0.25, sustain: 0.7, release: 1.8 },
+    reverbWet: 0.38
   };
 
-  const canvas = document.getElementById('ptCanvas');
-  const ctx = canvas.getContext('2d');
+  // ============================================================================
+  // 4. WEB AUDIO ENGINE (Ported from useAudioContext.js, useSynthFX.js, useNoteLifecycle.js)
+  // ============================================================================
+  let audioCtx = null;
+  let masterGain = null, dryGain = null, reverbGain = null, reverbNode = null;
+  let mainAnalyser = null, leftAnalyser = null, rightAnalyser = null, splitter = null;
+  let fftAnalyser = null; // 8192-pt analyser for WaveView.js
+  let cachedPeriodicWave = null;
+  let cachedDistortionCurve = null;
+  const activeFiltersMap = new Map();
+  const activeDriveMap = new Map();
+  const activeOscillators = new Map(); // id -> noteData
+
+  function createMorphedWave(ctx, position) {
+    const size = 2048;
+    const real = new Float32Array(size);
+    const imag = new Float32Array(size);
+
+    if (position <= 0.33) {
+      const blend = position / 0.33;
+      for (let n = 1; n < size; n++) {
+        if (n % 2 === 1) {
+          const triangleAmp = 1 / (n * n);
+          imag[n] = blend * triangleAmp + (1 - blend) * (n === 1 ? 1 : 0);
+        }
+      }
+    } else if (position <= 0.67) {
+      const blend = (position - 0.33) / 0.34;
+      for (let n = 1; n < size; n++) {
+        const sawAmp = 1 / n;
+        if (n % 2 === 1) {
+          const triangleAmp = 1 / (n * n);
+          imag[n] = (1 - blend) * triangleAmp + blend * sawAmp;
+        } else {
+          imag[n] = blend * sawAmp;
+        }
+      }
+    } else {
+      const blend = (position - 0.67) / 0.33;
+      for (let n = 1; n < size; n++) {
+        const sawAmp = 1 / n;
+        if (n % 2 === 1) {
+          imag[n] = sawAmp;
+        } else {
+          imag[n] = (1 - blend) * sawAmp;
+        }
+      }
+    }
+    return ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+  }
+
+  function makeDistortionCurve(amount) {
+    const n_samples = 8192;
+    const curve = new Float32Array(n_samples);
+    const k = typeof amount !== 'number' || amount <= 0 ? 0 : amount;
+    for (let i = 0; i < n_samples; ++i) {
+      const x = (i * 2) / n_samples - 1;
+      if (k === 0) curve[i] = x;
+      else curve[i] = ((3 + k) * x * Math.PI) / (Math.PI + k * Math.abs(x));
+    }
+    return curve;
+  }
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.72;
+
+      mainAnalyser = audioCtx.createAnalyser();
+      mainAnalyser.fftSize = 2048;
+      mainAnalyser.smoothingTimeConstant = 0.8;
+
+      fftAnalyser = audioCtx.createAnalyser();
+      fftAnalyser.fftSize = 8192;
+      fftAnalyser.smoothingTimeConstant = 0.8;
+
+      splitter = audioCtx.createChannelSplitter(2);
+      leftAnalyser = audioCtx.createAnalyser();
+      rightAnalyser = audioCtx.createAnalyser();
+      leftAnalyser.fftSize = 2048;
+      leftAnalyser.smoothingTimeConstant = 0.8;
+      rightAnalyser.fftSize = 2048;
+      rightAnalyser.smoothingTimeConstant = 0.8;
+
+      masterGain.connect(mainAnalyser);
+      mainAnalyser.connect(fftAnalyser);
+      mainAnalyser.connect(audioCtx.destination);
+
+      masterGain.connect(splitter);
+      splitter.connect(leftAnalyser, 0);
+      splitter.connect(rightAnalyser, 1);
+
+      dryGain = audioCtx.createGain();
+      reverbGain = audioCtx.createGain();
+      dryGain.gain.value = 1.0 - cfg.reverbWet * 0.4;
+      reverbGain.gain.value = cfg.reverbWet;
+
+      reverbNode = audioCtx.createConvolver();
+      const rate = audioCtx.sampleRate;
+      const len = Math.floor(rate * 2.2);
+      const impulse = audioCtx.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = impulse.getChannelData(ch);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+        }
+      }
+      reverbNode.buffer = impulse;
+
+      dryGain.connect(masterGain);
+      reverbGain.connect(reverbNode);
+      reverbNode.connect(masterGain);
+
+      cachedPeriodicWave = createMorphedWave(audioCtx, cfg.waveform);
+      cachedDistortionCurve = makeDistortionCurve(cfg.filter.drive);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  // Exact port of playNote from useNoteLifecycle.js
+  function playSynthNote(freq, sustained = true, duration = 0.45) {
+    ensureAudio();
+    const voices = [];
+    const numVoices = cfg.unison.voices;
+    const id = `note_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+    const masterNoteGain = audioCtx.createGain();
+    masterNoteGain.connect(dryGain);
+    masterNoteGain.connect(reverbGain);
+
+    const now = audioCtx.currentTime;
+    const { attack, decay, sustain } = cfg.adsr;
+    const peakLevel = 0.28 / Math.sqrt(numVoices);
+
+    masterNoteGain.gain.setValueAtTime(0.0001, now);
+    masterNoteGain.gain.linearRampToValueAtTime(peakLevel, now + attack);
+    masterNoteGain.gain.linearRampToValueAtTime(Math.max(0.001, peakLevel * sustain), now + attack + decay);
+
+    if (!cachedPeriodicWave) cachedPeriodicWave = createMorphedWave(audioCtx, cfg.waveform);
+    if (!cachedDistortionCurve) cachedDistortionCurve = makeDistortionCurve(cfg.filter.drive);
+
+    const centerIndex = (numVoices - 1) / 2;
+
+    for (let i = 0; i < numVoices; i++) {
+      const voiceKey = `${id}_v_${i}`;
+      const oscillator = audioCtx.createOscillator();
+      const voiceGain = audioCtx.createGain();
+      const panner = audioCtx.createStereoPanner();
+
+      const offset = numVoices > 1 ? (i - centerIndex) / centerIndex : 0;
+      const isMiddle = Math.abs(i - centerIndex) < 0.6;
+
+      oscillator.detune.value = offset * cfg.unison.detune;
+      panner.pan.value = offset * 0.9;
+      voiceGain.gain.value = isMiddle ? 1.0 : cfg.unison.blend;
+      oscillator.frequency.value = freq;
+
+      if (cachedPeriodicWave) oscillator.setPeriodicWave(cachedPeriodicWave);
+
+      let filterNode = null;
+      let driveNode = null;
+
+      if (cfg.filter.enabled) {
+        filterNode = audioCtx.createBiquadFilter();
+        const baseFreq = cfg.filter.frequency;
+        filterNode.type = cfg.filter.type;
+        filterNode.Q.value = cfg.filter.Q;
+
+        if (cfg.filterEnv.amount !== 0) {
+          const { attack: ea, decay: ed, sustain: es, amount: eAmt } = cfg.filterEnv;
+          const startFreq = Math.max(20, Math.min(20000, baseFreq));
+          const peakFreq = Math.max(20, Math.min(20000, baseFreq + eAmt));
+          const sustainFreq = Math.max(20, Math.min(20000, baseFreq + eAmt * es));
+          filterNode.frequency.setValueAtTime(startFreq, now);
+          filterNode.frequency.exponentialRampToValueAtTime(peakFreq, now + ea);
+          filterNode.frequency.exponentialRampToValueAtTime(sustainFreq, now + ea + ed);
+        } else {
+          filterNode.frequency.setValueAtTime(baseFreq, now);
+        }
+
+        if (cfg.filter.drive > 0) {
+          driveNode = audioCtx.createWaveShaper();
+          driveNode.curve = cachedDistortionCurve;
+          driveNode.oversample = '4x';
+        }
+
+        oscillator.connect(filterNode);
+        if (driveNode) {
+          filterNode.connect(driveNode);
+          driveNode.connect(voiceGain);
+        } else {
+          filterNode.connect(voiceGain);
+        }
+      } else {
+        oscillator.connect(voiceGain);
+      }
+
+      voiceGain.connect(panner);
+      panner.connect(masterNoteGain);
+      oscillator.start(now + Math.random() * 0.001);
+
+      voices.push({ oscillator, filterNode, voiceGain, panner, driveNode, voiceKey });
+      if (filterNode) activeFiltersMap.set(voiceKey, filterNode);
+      if (driveNode) activeDriveMap.set(voiceKey, driveNode);
+    }
+
+    const noteData = { id, voices, masterGain: masterNoteGain, numVoices, baseFreq: freq };
+    activeOscillators.set(id, noteData);
+
+    if (!sustained) {
+      setTimeout(() => stopSynthNote(noteData), duration * 1000);
+    }
+    return noteData;
+  }
+
+  function stopSynthNote(noteData) {
+    if (!audioCtx || !noteData || noteData.stopping) return;
+    noteData.stopping = true;
+    const now = audioCtx.currentTime;
+    const releaseTime = Math.max(0.08, cfg.adsr.release);
+
+    if (noteData.masterGain) {
+      try {
+        noteData.masterGain.gain.cancelScheduledValues(now);
+        noteData.masterGain.gain.setValueAtTime(Math.max(0.0001, noteData.masterGain.gain.value), now);
+        noteData.masterGain.gain.linearRampToValueAtTime(0.0001, now + releaseTime);
+      } catch (e) {}
+    }
+
+    noteData.voices.forEach(({ oscillator }) => {
+      try { oscillator.stop(now + releaseTime + 0.02); } catch (e) {}
+    });
+
+    setTimeout(() => {
+      noteData.voices.forEach(({ oscillator, filterNode, voiceGain, panner, driveNode, voiceKey }) => {
+        try {
+          oscillator.disconnect();
+          if (filterNode) filterNode.disconnect();
+          if (driveNode) driveNode.disconnect();
+          voiceGain.disconnect();
+          panner.disconnect();
+        } catch (e) {}
+        activeFiltersMap.delete(voiceKey);
+        activeDriveMap.delete(voiceKey);
+      });
+      if (noteData.masterGain) {
+        try { noteData.masterGain.disconnect(); } catch (e) {}
+      }
+      activeOscillators.delete(noteData.id);
+    }, releaseTime * 1000 + 80);
+  }
+
+  // Live synth FX parameter updates (from useSynthFX.js)
+  function refreshLiveWaveform() {
+    if (!audioCtx) return;
+    cachedPeriodicWave = createMorphedWave(audioCtx, cfg.waveform);
+    activeOscillators.forEach(noteData => {
+      noteData.voices.forEach(({ oscillator }) => {
+        try { oscillator.setPeriodicWave(cachedPeriodicWave); } catch (e) {}
+      });
+    });
+  }
+
+  function refreshLiveFilter() {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    activeFiltersMap.forEach(fNode => {
+      try {
+        fNode.type = cfg.filter.type;
+        fNode.frequency.cancelScheduledValues(now);
+        fNode.frequency.setTargetAtTime(Math.max(20, cfg.filter.frequency), now, 0.015);
+        fNode.Q.setTargetAtTime(cfg.filter.Q, now, 0.015);
+      } catch (e) {}
+    });
+  }
+
+  function refreshLiveDrive() {
+    if (!audioCtx) return;
+    cachedDistortionCurve = makeDistortionCurve(cfg.filter.drive);
+    activeDriveMap.forEach(dNode => {
+      try { dNode.curve = cachedDistortionCurve; } catch (e) {}
+    });
+  }
+
+  function refreshLiveUnison() {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    activeOscillators.forEach(noteData => {
+      const n = noteData.voices.length;
+      const cIdx = (n - 1) / 2;
+      noteData.voices.forEach((v, i) => {
+        const offset = n > 1 ? (i - cIdx) / cIdx : 0;
+        const isMiddle = Math.abs(i - cIdx) < 0.6;
+        try {
+          v.oscillator.detune.setTargetAtTime(offset * cfg.unison.detune, now, 0.03);
+          v.voiceGain.gain.setTargetAtTime(isMiddle ? 1.0 : cfg.unison.blend, now, 0.03);
+        } catch (e) {}
+      });
+    });
+  }
+
+  // ============================================================================
+  // 5. SEEDS, POLLEN SWARM & 3D SPIRAL TOWER COORDINATES (SpiralTowerVisualizer.js)
+  // ============================================================================
+  const mainCanvas = document.getElementById('mainCanvas');
+  const mainCtx = mainCanvas.getContext('2d');
 
   let seeds = [];
-  const POLLEN_COUNT = 2200;
+  const POLLEN_COUNT = 2000;
   const pollenX = new Float32Array(POLLEN_COUNT);
   const pollenY = new Float32Array(POLLEN_COUNT);
   const pollenVX = new Float32Array(POLLEN_COUNT);
   const pollenVY = new Float32Array(POLLEN_COUNT);
   const pollenHue = new Float32Array(POLLEN_COUNT);
 
+  // 3D Camera state (from SpiralTowerVisualizer.js)
+  const towerCam = {
+    rotation: -Math.PI / 4,
+    pitch: 0.62,
+    velX: 0.0025,
+    velY: 0,
+    isDragging: false,
+    lastX: 0,
+    lastY: 0
+  };
+
   function initPollen() {
     const W = window.innerWidth, H = window.innerHeight;
-    const maxR = Math.min(W, H) * 0.44;
+    const maxR = Math.min(W, H) * 0.42;
     for (let i = 0; i < POLLEN_COUNT; i++) {
       const a = Math.random() * Math.PI * 2;
       const r = maxR * Math.sqrt(Math.random());
@@ -226,115 +1068,48 @@
     for (let n = 0; n < total; n++) {
       const prev = oldMap.get(n);
       const step = n % cfg.divisions;
+      const octave = Math.floor(n / cfg.divisions);
       const freq = cfg.baseFreq * Math.pow(2, n / cfg.divisions);
-      const hue = (step / cfg.divisions) * 360;
+      const hue = (n / total) * 360;
       seeds.push({
         index: n,
-        step, freq, hue,
+        step,
+        octave,
+        freq,
+        hue,
         keyLabel: keyMap.get(n) || '',
-        x: 0, y: 0,
+        px: 0,
+        py: 0,
+        scale: 1,
+        zDepth: 0,
+        isFront: true,
+        rNorm: Math.sqrt((n + 0.65) / (total + 1.5)),
+        theta2D: 0,
         glow: prev ? prev.glow : 0,
         held: prev ? prev.held : false,
         sustained: prev ? prev.sustained : false,
-        voice: prev ? prev.voice : null
+        releaseTimestamp: prev ? prev.releaseTimestamp : 0,
+        noteData: prev ? prev.noteData : null
       });
     }
   }
 
-  // ============================================================================
-  // 2. ANGLE-COUPLED FM SYNTH & CONTINUOUS MICROTONAL GLISSANDO VOICE
-  // ============================================================================
-  let audioCtx = null, masterGain = null, convolver = null;
-  let glissVoice = null;
-
-  function ensureAudio() {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new AC();
-      masterGain = audioCtx.createGain();
-      masterGain.gain.value = 0.36;
-
-      const len = audioCtx.sampleRate * 3.0;
-      const ir = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
-      for (let ch = 0; ch < 2; ch++) {
-        const d = ir.getChannelData(ch);
-        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.0) * 0.45;
-      }
-      convolver = audioCtx.createConvolver();
-      convolver.buffer = ir;
-      const revGain = audioCtx.createGain();
-      revGain.gain.value = 0.5;
-
-      masterGain.connect(audioCtx.destination);
-      masterGain.connect(convolver);
-      convolver.connect(revGain);
-      revGain.connect(audioCtx.destination);
-    }
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-  }
-
-  function startDriftVoice(freq, panX) {
-    ensureAudio();
-    const now = audioCtx.currentTime;
-    const vGain = audioCtx.createGain();
-    vGain.gain.setValueAtTime(0.0001, now);
-    vGain.gain.exponentialRampToValueAtTime(0.22, now + 0.03);
-    vGain.gain.exponentialRampToValueAtTime(0.14, now + 0.4);
-
-    const pan = audioCtx.createStereoPanner();
-    pan.pan.setValueAtTime(Math.max(-0.9, Math.min(0.9, panX)), now);
-
-    const carrier = audioCtx.createOscillator();
-    const mod = audioCtx.createOscillator();
-    const modGain = audioCtx.createGain();
-
-    carrier.type = 'triangle';
-    mod.type = 'sine';
-    carrier.frequency.setValueAtTime(freq, now);
-    mod.frequency.setValueAtTime(freq * 2.0, now);
-    modGain.gain.setValueAtTime(freq * cfg.fmDepth, now);
-
-    mod.connect(modGain);
-    modGain.connect(carrier.frequency);
-    carrier.connect(vGain);
-    vGain.connect(pan);
-    pan.connect(masterGain);
-
-    carrier.start(now);
-    mod.start(now);
-    return { carrier, mod, modGain, vGain, baseFreq: freq };
-  }
-
-  function stopDriftVoice(voice) {
-    if (!voice || !audioCtx) return;
-    const now = audioCtx.currentTime;
-    const rel = Math.max(0.25, cfg.releaseTime * 0.75);
-    try {
-      voice.vGain.gain.cancelScheduledValues(now);
-      voice.vGain.gain.setValueAtTime(Math.max(0.0001, voice.vGain.gain.value), now);
-      voice.vGain.gain.exponentialRampToValueAtTime(0.0001, now + rel);
-      voice.carrier.stop(now + rel + 0.05);
-      voice.mod.stop(now + rel + 0.05);
-    } catch (e) {}
-  }
-
-  function triggerSeedOn(idx) {
+  function triggerSeedOn(idx, sustained = true) {
     if (idx < 0 || idx >= seeds.length) return;
     const s = seeds[idx];
-    if (s.voice) stopDriftVoice(s.voice);
-    const panX = (s.x - window.innerWidth * 0.5) / (window.innerWidth * 0.4);
-    s.voice = startDriftVoice(s.freq, panX);
-    s.held = true;
+    if (s.noteData) stopSynthNote(s.noteData);
+    s.noteData = playSynthNote(s.freq, sustained);
+    s.held = sustained;
     s.sustained = false;
     s.glow = 1.0;
 
-    // Scatter burst of pollen from this seed!
-    for (let i = 0; i < 65; i++) {
-      const pid = (idx * 37 + i) % POLLEN_COUNT;
+    // Emit bioluminescent pollen burst from active seed
+    for (let i = 0; i < 48; i++) {
+      const pid = (idx * 31 + i) % POLLEN_COUNT;
       const a = Math.random() * Math.PI * 2;
-      const sp = 40 + Math.random() * 140;
-      pollenX[pid] = s.x;
-      pollenY[pid] = s.y;
+      const sp = 35 + Math.random() * 130;
+      pollenX[pid] = s.px;
+      pollenY[pid] = s.py;
       pollenVX[pid] = Math.cos(a) * sp;
       pollenVY[pid] = Math.sin(a) * sp;
       pollenHue[pid] = s.hue;
@@ -345,16 +1120,25 @@
     if (idx < 0 || idx >= seeds.length) return;
     const s = seeds[idx];
     s.held = false;
-    if (cfg.sustainPedal) { s.sustained = true; return; }
-    if (s.voice) { stopDriftVoice(s.voice); s.voice = null; }
+    s.releaseTimestamp = performance.now();
+    if (cfg.sustainPedal) {
+      s.sustained = true;
+      return;
+    }
+    if (s.noteData) {
+      stopSynthNote(s.noteData);
+      s.noteData = null;
+    }
   }
 
   // ============================================================================
-  // 3. KEYBOARD & CONTINUOUS MICROTONAL GLISSANDO POINTER
+  // 6. KEYBOARD, 3D ORBIT DRAG & CONTINUOUS MICROTONAL GLISSANDO
   // ============================================================================
   const keyToSeed = new Map();
-  let isPointerGliding = false;
+  let glissNoteData = null;
+  let isGlissandoActive = false;
   let pointerX = 0, pointerY = 0;
+  let clickedSeedIdx = -1;
 
   function resolveKey(k) {
     if (cfg.layout === 'spiral') {
@@ -363,19 +1147,22 @@
       const ui = SPIRAL_UPPER.indexOf(k);
       if (ui !== -1) return cfg.divisions + ui;
       return -1;
-    } else {
-      return PIANO_QWERTY.indexOf(k);
     }
+    return PIANO_QWERTY.indexOf(k);
   }
 
   window.addEventListener('keydown', e => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.code === 'Space') { e.preventDefault(); cfg.sustainPedal = true; return; }
+    if (e.code === 'Space') {
+      e.preventDefault();
+      cfg.sustainPedal = true;
+      return;
+    }
     const idx = resolveKey(e.key.toLowerCase());
     if (idx >= 0 && idx < seeds.length) {
       e.preventDefault();
       keyToSeed.set(e.code, idx);
-      triggerSeedOn(idx);
+      triggerSeedOn(idx, true);
     }
   });
 
@@ -385,7 +1172,7 @@
       seeds.forEach(s => {
         if (!s.held && s.sustained) {
           s.sustained = false;
-          if (s.voice) { stopDriftVoice(s.voice); s.voice = null; }
+          if (s.noteData) { stopSynthNote(s.noteData); s.noteData = null; }
         }
       });
       return;
@@ -398,56 +1185,662 @@
   });
 
   window.addEventListener('blur', () => {
-    cfg.sustainPedal = false; keyToSeed.clear();
-    seeds.forEach(s => { s.held = false; s.sustained = false; if (s.voice) { stopDriftVoice(s.voice); s.voice = null; } });
-    if (glissVoice) { stopDriftVoice(glissVoice); glissVoice = null; }
-    isPointerGliding = false;
+    cfg.sustainPedal = false;
+    keyToSeed.clear();
+    seeds.forEach(s => {
+      s.held = false; s.sustained = false;
+      if (s.noteData) { stopSynthNote(s.noteData); s.noteData = null; }
+    });
+    if (glissNoteData) { stopSynthNote(glissNoteData); glissNoteData = null; }
+    isGlissandoActive = false;
+    towerCam.isDragging = false;
   });
 
-  // Continuous microtonal pitch from any 2D point (inverse Vogel radius -> continuous n)
-  function updateGlissandoFromPointer(mx, my) {
+  function findNearestSeed(mx, my, maxDist = 26) {
+    let best = -1, bestD = maxDist;
+    for (let i = 0; i < seeds.length; i++) {
+      const d = Math.hypot(seeds[i].px - mx, seeds[i].py - my);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+
+  function updateGlissando(mx, my) {
     pointerX = mx; pointerY = my;
     const W = window.innerWidth, H = window.innerHeight;
-    const dx = mx - W * 0.5, dy = my - H * 0.5;
+    const dx = mx - W * 0.5, dy = my - H * 0.48;
     const r = Math.hypot(dx, dy);
-    const maxR = Math.min(W, H) * 0.43;
+    const maxR = Math.min(W, H) * 0.38;
     const total = seeds.length;
-    const c = maxR / Math.sqrt(total + 1.5);
-    const contN = Math.max(0, Math.min(total + 4, (r / c) ** 2));
+    const contN = Math.max(0, Math.min(total + 2, Math.pow(r / maxR, 2) * total));
     const freq = cfg.baseFreq * Math.pow(2, contN / cfg.divisions);
 
-    if (!glissVoice) {
-      glissVoice = startDriftVoice(freq, dx / (W * 0.4));
+    if (!glissNoteData) {
+      glissNoteData = playSynthNote(freq, true);
     } else if (audioCtx) {
-      glissVoice.carrier.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.025);
-      glissVoice.mod.frequency.setTargetAtTime(freq * 2.0, audioCtx.currentTime, 0.025);
-      glissVoice.baseFreq = freq;
+      const now = audioCtx.currentTime;
+      glissNoteData.voices.forEach(({ oscillator }) => {
+        try { oscillator.frequency.setTargetAtTime(freq, now, 0.02); } catch (e) {}
+      });
     }
-    // Excite nearby seeds visually
     for (let i = 0; i < seeds.length; i++) {
-      const d = Math.hypot(seeds[i].x - mx, seeds[i].y - my);
+      const d = Math.hypot(seeds[i].px - mx, seeds[i].py - my);
       if (d < 42) seeds[i].glow = Math.max(seeds[i].glow, 1 - d / 42);
     }
   }
 
-  canvas.addEventListener('pointerdown', e => {
-    isPointerGliding = true;
-    updateGlissandoFromPointer(e.clientX, e.clientY);
+  mainCanvas.addEventListener('pointerdown', e => {
+    const hitIdx = findNearestSeed(e.clientX, e.clientY, 22);
+    if (cfg.dragMode === 'gliss' || e.shiftKey) {
+      isGlissandoActive = true;
+      updateGlissando(e.clientX, e.clientY);
+      return;
+    }
+    if (hitIdx !== -1) {
+      clickedSeedIdx = hitIdx;
+      triggerSeedOn(hitIdx, true);
+    }
+    towerCam.isDragging = true;
+    towerCam.lastX = e.clientX;
+    towerCam.lastY = e.clientY;
   });
-  canvas.addEventListener('pointermove', e => {
-    if (!isPointerGliding) return;
-    updateGlissandoFromPointer(e.clientX, e.clientY);
+
+  window.addEventListener('pointermove', e => {
+    if (isGlissandoActive) {
+      updateGlissando(e.clientX, e.clientY);
+      return;
+    }
+    if (!towerCam.isDragging) return;
+    towerCam.velX = (e.clientX - towerCam.lastX) * 0.0085;
+    towerCam.velY = (e.clientY - towerCam.lastY) * 0.0085;
+    towerCam.lastX = e.clientX;
+    towerCam.lastY = e.clientY;
   });
+
   window.addEventListener('pointerup', () => {
-    isPointerGliding = false;
-    if (glissVoice) { stopDriftVoice(glissVoice); glissVoice = null; }
+    if (clickedSeedIdx !== -1) {
+      triggerSeedOff(clickedSeedIdx);
+      clickedSeedIdx = -1;
+    }
+    if (isGlissandoActive) {
+      isGlissandoActive = false;
+      if (glissNoteData) { stopSynthNote(glissNoteData); glissNoteData = null; }
+    }
+    towerCam.isDragging = false;
   });
 
   // ============================================================================
-  // 4. UI CONTROLS WIRING
+  // 7. AUTO-ARPEGGIATOR / GENERATIVE CHORD DRIFT ENGINE
+  // ============================================================================
+  let arpTimer = null;
+  let arpStep = 0;
+  let arpHeldIndices = [];
+
+  function clearArpNotes() {
+    arpHeldIndices.forEach(idx => triggerSeedOff(idx));
+    arpHeldIndices = [];
+  }
+
+  function stepAutoArp() {
+    if (!cfg.autoArp) return;
+    clearArpNotes();
+
+    const div = cfg.divisions;
+    // Pick rich N-TET triad or tetrad approximations (Major 7, Minor 9, Maj9, Sus4, Add9)
+    const chordProgressionRatios = [
+      [0, 4/12, 7/12, 11/12],     // Major 7
+      [0, 3/12, 7/12, 10/12, 14/12], // m9
+      [0, 5/12, 7/12, 10/12],     // 7sus4
+      [0, 4/12, 7/12, 9/12, 14/12],  // 6/9
+      [0, 3/12, 7/12, 11/12],     // Minor Major 7
+      [0, 4/12, 8/12, 11/12]      // Augmented Major 7
+    ];
+    const pattern = chordProgressionRatios[arpStep % chordProgressionRatios.length];
+    const rootCycle = [0, 7/12, 3/12, 10/12, 5/12, 2/12];
+    const rootStep = Math.round(rootCycle[arpStep % rootCycle.length] * div);
+    const baseOct = (arpStep % 2);
+
+    pattern.forEach((ratio, i) => {
+      const deg = Math.round(ratio * div);
+      const noteIdx = (baseOct * div + rootStep + deg + (i % 2) * div) % seeds.length;
+      triggerSeedOn(noteIdx, true);
+      arpHeldIndices.push(noteIdx);
+    });
+    arpStep++;
+  }
+
+  function toggleAutoArp(forceState) {
+    cfg.autoArp = typeof forceState === 'boolean' ? forceState : !cfg.autoArp;
+    const btn = document.getElementById('btnAutoArp');
+    btn.classList.toggle('active', cfg.autoArp);
+    btn.textContent = cfg.autoArp ? '✨ Auto-Arp: ON' : '✨ Auto-Arp: OFF';
+    if (arpTimer) { clearInterval(arpTimer); arpTimer = null; }
+    if (cfg.autoArp) {
+      stepAutoArp();
+      arpTimer = setInterval(stepAutoArp, 1450);
+    } else {
+      clearArpNotes();
+    }
+  }
+
+  // ============================================================================
+  // 8. EMBEDDED 3D WATERFALL SPECTROSCOPE (Ported from WaveView.js)
+  // ============================================================================
+  const waveCanvas = document.getElementById('waveCanvas');
+  const waveCtx = waveCanvas.getContext('2d', { alpha: false });
+  const waveState = {
+    mode: '3d',
+    colorScheme: 'fire',
+    rotation: Math.PI,
+    pitch: (22 * Math.PI) / 180,
+    zoom: 1.0,
+    isDragging: false,
+    lastX: 0,
+    lastY: 0,
+    history: [],
+    maxHistory: 55,
+    numFreqBins: 76
+  };
+
+  function getWaveColor(intensity, scheme) {
+    let r = 0, g = 0, b = 0;
+    switch (scheme) {
+      case 'cyan': {
+        const darkness = 1.0 - intensity;
+        r = 0; g = Math.floor(251 * darkness); b = Math.floor(255 * darkness);
+        break;
+      }
+      case 'fire':
+        if (intensity < 0.25) {
+          const t = intensity / 0.25;
+          r = Math.floor(t * 128); g = 0; b = 0;
+        } else if (intensity < 0.5) {
+          const t = (intensity - 0.25) / 0.25;
+          r = Math.floor(128 + t * 127); g = Math.floor(t * 100); b = 0;
+        } else if (intensity < 0.75) {
+          const t = (intensity - 0.5) / 0.25;
+          r = 255; g = Math.floor(100 + t * 155); b = Math.floor(t * 100);
+        } else {
+          const t = (intensity - 0.75) / 0.25;
+          r = 255; g = 255; b = Math.floor(100 + t * 155);
+        }
+        break;
+      case 'rainbow':
+        if (intensity < 0.2) {
+          const t = intensity / 0.2;
+          r = Math.floor(148 + t * 107); g = 0; b = Math.floor(211 * (1 - t * 0.5));
+        } else if (intensity < 0.4) {
+          const t = (intensity - 0.2) / 0.2;
+          r = Math.floor(255 * (1 - t)); g = 0; b = Math.floor(106 + t * 149);
+        } else if (intensity < 0.6) {
+          const t = (intensity - 0.4) / 0.2;
+          r = 0; g = Math.floor(t * 255); b = 255;
+        } else if (intensity < 0.8) {
+          const t = (intensity - 0.6) / 0.2;
+          r = Math.floor(t * 255); g = 255; b = Math.floor(255 * (1 - t));
+        } else {
+          const t = (intensity - 0.8) / 0.2;
+          r = 255; g = Math.floor(255 * (1 - t * 0.5)); b = 0;
+        }
+        break;
+      case 'space':
+        if (intensity < 0.5) {
+          const t = intensity / 0.5;
+          r = Math.floor(t * 128); g = 0; b = Math.floor(64 + t * 64);
+        } else {
+          const t = (intensity - 0.5) / 0.5;
+          r = Math.floor(128 + t * 127); g = Math.floor(t * 100); b = Math.floor(128 + t * 127);
+        }
+        break;
+      case 'forest':
+        r = 0; g = Math.floor(intensity * 255); b = Math.floor(intensity * 100);
+        break;
+      case 'electric':
+        if (intensity < 0.3) {
+          const t = intensity / 0.3;
+          r = 0; g = Math.floor(t * 50); b = Math.floor(100 + t * 155);
+        } else if (intensity < 0.7) {
+          const t = (intensity - 0.3) / 0.4;
+          r = Math.floor(t * 100); g = Math.floor(50 + t * 150); b = 255;
+        } else {
+          const t = (intensity - 0.7) / 0.3;
+          r = Math.floor(100 + t * 155); g = Math.floor(200 + t * 55); b = 255;
+        }
+        break;
+      case 'ocean':
+        if (intensity < 0.4) {
+          const t = intensity / 0.4;
+          r = 0; g = Math.floor(t * 50); b = Math.floor(80 + t * 100);
+        } else {
+          const t = (intensity - 0.4) / 0.6;
+          r = Math.floor(t * 50); g = Math.floor(50 + t * 205); b = Math.floor(180 + t * 75);
+        }
+        break;
+      case 'mono': {
+        const br = Math.floor(intensity * 255);
+        r = br; g = br; b = br;
+        break;
+      }
+    }
+    return { r, g, b };
+  }
+
+  waveCanvas.addEventListener('pointerdown', e => {
+    if (waveState.mode !== '3d') return;
+    waveState.isDragging = true;
+    waveState.lastX = e.clientX;
+    waveState.lastY = e.clientY;
+  });
+  window.addEventListener('pointermove', e => {
+    if (!waveState.isDragging) return;
+    waveState.rotation += (e.clientX - waveState.lastX) * 0.01;
+    waveState.pitch = Math.max(0.1, Math.min(Math.PI - 0.1, waveState.pitch + (e.clientY - waveState.lastY) * 0.01));
+    waveState.lastX = e.clientX;
+    waveState.lastY = e.clientY;
+  });
+  window.addEventListener('pointerup', () => { waveState.isDragging = false; });
+  waveCanvas.addEventListener('wheel', e => {
+    if (waveState.mode !== '3d') return;
+    e.preventDefault();
+    waveState.zoom = Math.max(0.5, Math.min(2.6, waveState.zoom - e.deltaY * 0.001));
+  }, { passive: false });
+
+  let waveFreqArray = null;
+  function renderWaveView() {
+    const width = waveCanvas.width;
+    const height = waveCanvas.height;
+    const numFreqBins = waveState.numFreqBins;
+    const newSlice = new Float32Array(numFreqBins);
+
+    if (fftAnalyser && audioCtx) {
+      if (!waveFreqArray || waveFreqArray.length !== fftAnalyser.frequencyBinCount) {
+        waveFreqArray = new Uint8Array(fftAnalyser.frequencyBinCount);
+      }
+      fftAnalyser.getByteFrequencyData(waveFreqArray);
+      const nyquist = audioCtx.sampleRate / 2;
+      const logMin = Math.log10(50);
+      const logRange = Math.log10(10000) - logMin;
+      const bufLen = waveFreqArray.length;
+
+      for (let i = 0; i < numFreqBins; i++) {
+        const freq = Math.pow(10, logMin + (i / numFreqBins) * logRange);
+        const binIndex = (freq / nyquist) * bufLen;
+        const idx = Math.floor(binIndex);
+        const frac = binIndex - idx;
+        const val = idx < bufLen - 1
+          ? waveFreqArray[idx] * (1 - frac) + waveFreqArray[idx + 1] * frac
+          : (idx < bufLen ? waveFreqArray[idx] : 0);
+        newSlice[i] = val / 255;
+      }
+    }
+
+    waveState.history.unshift(newSlice);
+    if (waveState.history.length > waveState.maxHistory) waveState.history.pop();
+
+    waveCtx.fillStyle = 'rgb(10, 10, 18)';
+    waveCtx.fillRect(0, 0, width, height);
+
+    if (waveState.mode === '2d') {
+      const sliceHeight = height / waveState.history.length;
+      const sliceWidth = width / numFreqBins;
+      for (let tIdx = 0; tIdx < waveState.history.length; tIdx++) {
+        const slice = waveState.history[tIdx];
+        const y = tIdx * sliceHeight;
+        for (let fIdx = 0; fIdx < numFreqBins; fIdx++) {
+          const c = getWaveColor(slice[fIdx], waveState.colorScheme);
+          waveCtx.fillStyle = `rgb(${c.r},${c.g},${c.b})`;
+          waveCtx.fillRect(fIdx * sliceWidth, y, Math.ceil(sliceWidth), Math.ceil(sliceHeight));
+        }
+      }
+      return;
+    }
+
+    const centerX = width / 2;
+    const centerY = height / 2 + 24;
+    const perspective = 380;
+    const depthSpacing = 5.2;
+    const widthScale = 3.2;
+    const heightScale = 68;
+
+    const cosRot = Math.cos(waveState.rotation);
+    const sinRot = Math.sin(waveState.rotation);
+    const cosPitch = Math.cos(waveState.pitch);
+    const sinPitch = Math.sin(waveState.pitch);
+
+    const project3D = (x3d, y3d, z3d) => {
+      const xRot = x3d * cosRot - z3d * sinRot;
+      const zRot = x3d * sinRot + z3d * cosRot;
+      const yPitch = y3d * cosPitch - zRot * sinPitch;
+      const zPitch = y3d * sinPitch + zRot * cosPitch;
+      const zFinal = zPitch + perspective;
+      if (zFinal <= 10) return null;
+      const scale = (perspective / zFinal) * waveState.zoom;
+      return { x: centerX + xRot * scale, y: centerY + yPitch * scale, zFinal };
+    };
+
+    // 3D reference grid
+    waveCtx.strokeStyle = 'rgba(100, 116, 139, 0.22)';
+    waveCtx.lineWidth = 1;
+    const gridExtent = 130;
+    const gridDepth = (waveState.maxHistory * depthSpacing) / 2;
+    for (let x = -gridExtent; x <= gridExtent; x += 32) {
+      const p1 = project3D(x, 0, -gridDepth);
+      const p2 = project3D(x, 0, gridDepth);
+      if (p1 && p2) { waveCtx.beginPath(); waveCtx.moveTo(p1.x, p1.y); waveCtx.lineTo(p2.x, p2.y); waveCtx.stroke(); }
+    }
+
+    const allPoints = [];
+    for (let tIdx = 0; tIdx < waveState.history.length; tIdx++) {
+      const slice = waveState.history[tIdx];
+      const z3d = tIdx * depthSpacing - gridDepth;
+      const row = new Array(numFreqBins);
+      for (let fIdx = 0; fIdx < numFreqBins; fIdx++) {
+        const intensity = slice[fIdx];
+        const x3d = (numFreqBins / 2 - fIdx) * widthScale;
+        const y3d = -intensity * heightScale;
+        const proj = project3D(x3d, y3d, z3d);
+        row[fIdx] = proj ? { x: proj.x, y: proj.y, intensity, zFinal: proj.zFinal } : null;
+      }
+      allPoints.push(row);
+    }
+
+    waveCtx.globalCompositeOperation = 'lighter';
+    for (let tIdx = 0; tIdx < allPoints.length - 1; tIdx++) {
+      const cur = allPoints[tIdx];
+      const nxt = allPoints[tIdx + 1];
+      for (let fIdx = 0; fIdx < numFreqBins - 1; fIdx++) {
+        const p1 = cur[fIdx], p2 = cur[fIdx + 1], p3 = nxt[fIdx + 1], p4 = nxt[fIdx];
+        if (p1 && p2 && p3 && p4) {
+          const avgInt = (p1.intensity + p2.intensity + p3.intensity + p4.intensity) * 0.25;
+          const avgZ = (p1.zFinal + p2.zFinal + p3.zFinal + p4.zFinal) * 0.25;
+          const fog = Math.max(0.28, Math.min(1, avgZ / perspective));
+          const c = getWaveColor(avgInt, waveState.colorScheme);
+          const alpha = (0.35 + avgInt * 0.65) * fog;
+          waveCtx.fillStyle = `rgba(${(c.r * fog) | 0},${(c.g * fog) | 0},${(c.b * fog) | 0},${alpha})`;
+          waveCtx.beginPath();
+          waveCtx.moveTo(p1.x, p1.y);
+          waveCtx.lineTo(p2.x, p2.y);
+          waveCtx.lineTo(p3.x, p3.y);
+          waveCtx.lineTo(p4.x, p4.y);
+          waveCtx.closePath();
+          waveCtx.fill();
+        }
+      }
+    }
+    waveCtx.globalCompositeOperation = 'source-over';
+
+    waveCtx.font = '10px "JetBrains Mono", monospace';
+    waveCtx.fillStyle = 'rgba(226, 232, 240, 0.75)';
+    const rotDeg = ((waveState.rotation * 180) / Math.PI).toFixed(0);
+    const pitchDeg = ((waveState.pitch * 180) / Math.PI).toFixed(0);
+    waveCtx.fillText(`Rot:${rotDeg}° Pitch:${pitchDeg}° Zoom:${waveState.zoom.toFixed(1)}x`, 8, 14);
+  }
+
+  // ============================================================================
+  // 9. STEREO MASTER MONITOR (Ported from StereoMasterMonitor.js)
+  // ============================================================================
+  const stereoCanvas = document.getElementById('stereoCanvas');
+  const stereoCtx = stereoCanvas.getContext('2d', { alpha: false });
+  const stereoState = {
+    leftPeak: 0, rightPeak: 0,
+    leftRms: 0, rightRms: 0,
+    leftPeakHold: 0, rightPeakHold: 0,
+    holdTimerL: 0, holdTimerR: 0,
+    leftBuf: new Float32Array(2048),
+    rightBuf: new Float32Array(2048)
+  };
+
+  function linearToDb(lin) { return lin <= 0.00001 ? -60 : 20 * Math.log10(lin); }
+  function dbToPixel(db, h) {
+    const norm = (db - (-60)) / 60;
+    return h * (1 - Math.max(0, Math.min(1, norm)));
+  }
+
+  function renderStereoMonitor(timestamp) {
+    const W = stereoCanvas.width, H = stereoCanvas.height;
+    stereoCtx.fillStyle = 'rgb(10, 12, 20)';
+    stereoCtx.fillRect(0, 0, W, H);
+
+    const len = stereoState.leftBuf.length;
+    if (leftAnalyser && rightAnalyser) {
+      leftAnalyser.getFloatTimeDomainData(stereoState.leftBuf);
+      rightAnalyser.getFloatTimeDomainData(stereoState.rightBuf);
+    }
+
+    let lPeak = 0, rPeak = 0, lSum = 0, rSum = 0, sumProd = 0;
+    for (let i = 0; i < len; i++) {
+      const l = stereoState.leftBuf[i] || 0;
+      const r = stereoState.rightBuf[i] || 0;
+      const al = Math.abs(l), ar = Math.abs(r);
+      if (al > lPeak) lPeak = al;
+      if (ar > rPeak) rPeak = ar;
+      lSum += l * l;
+      rSum += r * r;
+      sumProd += l * r;
+    }
+    const lRms = Math.sqrt(lSum / len);
+    const rRms = Math.sqrt(rSum / len);
+
+    stereoState.leftPeak = lPeak > stereoState.leftPeak ? lPeak : stereoState.leftPeak * 0.94;
+    stereoState.rightPeak = rPeak > stereoState.rightPeak ? rPeak : stereoState.rightPeak * 0.94;
+    stereoState.leftRms = lRms > stereoState.leftRms
+      ? stereoState.leftRms + (lRms - stereoState.leftRms) * 0.35
+      : stereoState.leftRms * 0.92;
+    stereoState.rightRms = rRms > stereoState.rightRms
+      ? stereoState.rightRms + (rRms - stereoState.rightRms) * 0.35
+      : stereoState.rightRms * 0.92;
+
+    if (lPeak > stereoState.leftPeakHold) { stereoState.leftPeakHold = lPeak; stereoState.holdTimerL = timestamp; }
+    else if (timestamp - stereoState.holdTimerL > 500) stereoState.leftPeakHold *= 0.95;
+
+    if (rPeak > stereoState.rightPeakHold) { stereoState.rightPeakHold = rPeak; stereoState.holdTimerR = timestamp; }
+    else if (timestamp - stereoState.holdTimerR > 500) stereoState.rightPeakHold *= 0.95;
+
+    // Draw L & R Vertical VU Meters on Left Side
+    const drawVUMeter = (x, y, w, h, rms, peak, hold, label) => {
+      stereoCtx.fillStyle = 'rgba(0,0,0,0.9)';
+      stereoCtx.fillRect(x, y, w, h);
+      stereoCtx.strokeStyle = 'rgba(71, 85, 105, 0.5)';
+      stereoCtx.strokeRect(x, y, w, h);
+
+      const rmsDb = linearToDb(rms);
+      const peakDb = linearToDb(peak);
+      const holdDb = linearToDb(hold);
+      const rmsPos = dbToPixel(rmsDb, h);
+      const peakPos = dbToPixel(peakDb, h);
+      const holdPos = dbToPixel(holdDb, h);
+
+      const barH = h - rmsPos;
+      if (barH > 0) {
+        const grad = stereoCtx.createLinearGradient(x, y + h, x, y);
+        grad.addColorStop(0, 'rgba(20, 184, 166, 0.85)');
+        grad.addColorStop(0.7, 'rgba(34, 197, 94, 0.9)');
+        grad.addColorStop(0.9, 'rgba(251, 191, 36, 0.95)');
+        grad.addColorStop(1, 'rgba(239, 68, 68, 0.95)');
+        stereoCtx.fillStyle = grad;
+        stereoCtx.fillRect(x + 1, y + rmsPos, w - 2, barH);
+      }
+      if (peakDb > -58) {
+        stereoCtx.strokeStyle = peakDb > -3 ? '#ef4444' : '#fbbf24';
+        stereoCtx.beginPath(); stereoCtx.moveTo(x + 1, y + peakPos); stereoCtx.lineTo(x + w - 1, y + peakPos); stereoCtx.stroke();
+      }
+      if (holdDb > -58) {
+        stereoCtx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+        stereoCtx.beginPath(); stereoCtx.moveTo(x + 1, y + holdPos); stereoCtx.lineTo(x + w - 1, y + holdPos); stereoCtx.stroke();
+      }
+      stereoCtx.fillStyle = '#cbd5e1';
+      stereoCtx.font = 'bold 10px monospace';
+      stereoCtx.textAlign = 'center';
+      stereoCtx.fillText(label, x + w / 2, y + h + 12);
+    };
+
+    drawVUMeter(12, 12, 20, 134, stereoState.leftRms, stereoState.leftPeak, stereoState.leftPeakHold, 'L');
+    drawVUMeter(38, 12, 20, 134, stereoState.rightRms, stereoState.rightPeak, stereoState.rightPeakHold, 'R');
+
+    // Draw Stereo Vectorscope (Goniometer) on Right Side
+    const vx = 72, vy = 8, vSize = 144;
+    const cx = vx + vSize / 2, cy = vy + vSize / 2, rad = vSize / 2 - 8;
+    stereoCtx.strokeStyle = 'rgba(71, 85, 105, 0.4)';
+    stereoCtx.beginPath(); stereoCtx.arc(cx, cy, rad, 0, Math.PI * 2); stereoCtx.stroke();
+    stereoCtx.strokeStyle = 'rgba(71, 85, 105, 0.22)';
+    stereoCtx.beginPath(); stereoCtx.arc(cx, cy, rad * 0.5, 0, Math.PI * 2); stereoCtx.stroke();
+    stereoCtx.beginPath();
+    stereoCtx.moveTo(cx - rad, cy); stereoCtx.lineTo(cx + rad, cy);
+    stereoCtx.moveTo(cx, cy - rad); stereoCtx.lineTo(cx, cy + rad);
+    stereoCtx.stroke();
+
+    stereoCtx.fillStyle = 'rgba(148, 163, 184, 0.7)';
+    stereoCtx.font = 'bold 9px monospace';
+    stereoCtx.textAlign = 'center';
+    stereoCtx.fillText('M', cx, vy + 14);
+    stereoCtx.fillText('S', cx, vy + vSize - 6);
+    stereoCtx.fillText('L', vx + 11, cy + 3);
+    stereoCtx.fillText('R', vx + vSize - 11, cy + 3);
+
+    let maxMag = 0;
+    for (let i = 0; i < len; i += 4) {
+      const m = Math.hypot(stereoState.leftBuf[i] || 0, stereoState.rightBuf[i] || 0);
+      if (m > maxMag) maxMag = m;
+    }
+    const normFactor = maxMag > 0.008 ? 1.0 / maxMag : 1.0;
+
+    stereoCtx.strokeStyle = 'rgba(34, 211, 238, 0.85)';
+    stereoCtx.lineWidth = 1.25;
+    stereoCtx.beginPath();
+    const step = 4;
+    for (let i = 0; i < len; i += step) {
+      const l = (stereoState.leftBuf[i] || 0) * normFactor;
+      const r = (stereoState.rightBuf[i] || 0) * normFactor;
+      const side = (l - r) * 0.5;
+      const mid = (l + r) * 0.5;
+      const px = cx + side * rad * 0.92;
+      const py = cy - mid * rad * 0.92;
+      if (i === 0) stereoCtx.moveTo(px, py);
+      else stereoCtx.lineTo(px, py);
+    }
+    stereoCtx.stroke();
+
+    const denom = Math.sqrt(lSum * rSum);
+    const corr = denom > 0.00001 ? sumProd / denom : 0;
+    const corrPct = (((corr + 1) / 2) * 100).toFixed(0);
+    stereoCtx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+    stereoCtx.font = '9.5px monospace';
+    stereoCtx.fillText(`Phase: ${corrPct}% ${corr > 0.88 ? '(Mono)' : corr < 0 ? '(Out)' : '(Stereo)'}`, cx, H - 5);
+  }
+
+  // ============================================================================
+  // 10. PITCH CLASS RING & CONVEX HULL (Ported from PitchClassVisualizer.js)
+  // ============================================================================
+  const pcCanvas = document.getElementById('pcCanvas');
+  const pcCtx = pcCanvas.getContext('2d', { alpha: false });
+
+  function renderPitchClassRing(activeSeeds, detectedChord) {
+    const W = pcCanvas.width, H = pcCanvas.height;
+    const cx = W / 2, cy = H / 2, rad = 62;
+    pcCtx.fillStyle = '#080a12';
+    pcCtx.fillRect(0, 0, W, H);
+
+    const div = cfg.divisions;
+    const pts = [];
+    for (let i = 0; i < div; i++) {
+      const theta = (i / div) * Math.PI * 2 - Math.PI / 2;
+      const x = cx + Math.cos(theta) * rad;
+      const y = cy + Math.sin(theta) * rad;
+      pcCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+      pcCtx.beginPath(); pcCtx.moveTo(cx, cy); pcCtx.lineTo(x, y); pcCtx.stroke();
+
+      if (div <= 24 || i % 2 === 0) {
+        const lx = cx + Math.cos(theta) * (rad + 13);
+        const ly = cy + Math.sin(theta) * (rad + 13);
+        pcCtx.fillStyle = 'rgba(200, 210, 230, 0.55)';
+        pcCtx.font = '9px "JetBrains Mono", monospace';
+        pcCtx.textAlign = 'center';
+        pcCtx.fillText(i.toString(), lx, ly + 3);
+      }
+    }
+
+    activeSeeds.forEach(s => {
+      const theta = (s.step / div) * Math.PI * 2 - Math.PI / 2;
+      pts.push({ x: cx + Math.cos(theta) * rad, y: cy + Math.sin(theta) * rad, hue: s.hue, glow: s.glow });
+    });
+
+    if (pts.length >= 2) {
+      const hull = getConvexHull(pts);
+      pcCtx.beginPath();
+      hull.forEach((p, i) => (i === 0 ? pcCtx.moveTo(p.x, p.y) : pcCtx.lineTo(p.x, p.y)));
+      pcCtx.closePath();
+      pcCtx.fillStyle = detectedChord ? 'rgba(45, 212, 191, 0.16)' : 'rgba(255, 119, 200, 0.12)';
+      pcCtx.fill();
+      pcCtx.strokeStyle = detectedChord ? 'rgba(45, 212, 191, 0.85)' : 'rgba(255, 119, 200, 0.7)';
+      pcCtx.lineWidth = 1.8;
+      pcCtx.stroke();
+    }
+
+    pts.forEach(p => {
+      pcCtx.fillStyle = '#2dd4bf';
+      pcCtx.beginPath(); pcCtx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); pcCtx.fill();
+      pcCtx.fillStyle = '#fff';
+      pcCtx.beginPath(); pcCtx.arc(p.x, p.y, 1.8, 0, Math.PI * 2); pcCtx.fill();
+    });
+
+    if (detectedChord) {
+      pcCtx.fillStyle = '#2dd4bf';
+      pcCtx.font = 'bold 10px "JetBrains Mono", monospace';
+      pcCtx.textAlign = 'center';
+      pcCtx.fillText(detectedChord.toUpperCase(), cx, H - 7);
+    }
+  }
+
+  // ============================================================================
+  // 11. UI CONTROLS & PRESETS WIRING
   // ============================================================================
   document.getElementById('toggleSettingsBtn').addEventListener('click', () => {
     document.getElementById('settingsPanel').classList.toggle('collapsed');
+  });
+
+  function setMorphPreset(val) {
+    cfg.morph3D = val;
+    document.getElementById('slMorph').value = val;
+    document.getElementById('valMorph').textContent = val.toFixed(2);
+    document.getElementById('btnMorphDome').classList.toggle('active', val < 0.2);
+    document.getElementById('btnMorphHybrid').classList.toggle('active', val >= 0.2 && val <= 0.8);
+    document.getElementById('btnMorphTower').classList.toggle('active', val > 0.8);
+  }
+  document.getElementById('btnMorphDome').addEventListener('click', () => setMorphPreset(0.0));
+  document.getElementById('btnMorphHybrid').addEventListener('click', () => setMorphPreset(0.55));
+  document.getElementById('btnMorphTower').addEventListener('click', () => setMorphPreset(1.0));
+  document.getElementById('btnAutoArp').addEventListener('click', () => toggleAutoArp());
+
+  document.getElementById('btnDragMode').addEventListener('click', e => {
+    cfg.dragMode = cfg.dragMode === 'orbit' ? 'gliss' : 'orbit';
+    e.currentTarget.classList.toggle('active', cfg.dragMode === 'gliss');
+    e.currentTarget.textContent = cfg.dragMode === 'gliss'
+      ? '🖱 Drag: Microtonal Ribbon Glissando'
+      : '🖱 Drag: 3D Orbit + Click Note';
+  });
+
+  document.getElementById('btnToggleDock').addEventListener('click', e => {
+    const dock = document.getElementById('dockHud');
+    dock.classList.toggle('hidden');
+    e.currentTarget.classList.toggle('cyan-active', !dock.classList.contains('hidden'));
+  });
+
+  document.querySelectorAll('#angleModeGroup .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#angleModeGroup .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cfg.angleMode = btn.dataset.mode;
+      document.getElementById('valAngleMode').textContent = cfg.angleMode === 'golden' ? 'Golden Drift' : 'N-TET Tower';
+    });
+  });
+
+  document.querySelectorAll('#paletteGroup .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#paletteGroup .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      organicVibe.lockedPalette = parseInt(btn.dataset.pal, 10);
+      document.getElementById('valPalette').textContent = btn.textContent;
+    });
   });
 
   document.querySelectorAll('#layoutToggle .seg-btn').forEach(btn => {
@@ -470,30 +1863,88 @@
     });
   });
 
-  const bindSlider = (id, valId, key, fmt, rebuild = false) => {
-    const sl = document.getElementById(id), vl = document.getElementById(valId);
-    sl.addEventListener('input', () => {
-      cfg[key] = parseFloat(sl.value); vl.textContent = fmt(cfg[key]);
-      if (rebuild) buildSeeds();
+  document.querySelectorAll('#filterTypeGroup .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#filterTypeGroup .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cfg.filter.type = btn.dataset.ftype;
+      refreshLiveFilter();
     });
+  });
+
+  const ADSR_PRESETS = {
+    pluck: { attack: 0.006, decay: 0.18, sustain: 0.15, release: 0.45 },
+    lead:  { attack: 0.03,  decay: 0.25, sustain: 0.70, release: 1.80 },
+    pad:   { attack: 0.35,  decay: 0.60, sustain: 0.85, release: 3.20 },
+    glass: { attack: 0.015, decay: 0.30, sustain: 0.50, release: 2.40 }
   };
-  bindSlider('slDrift', 'valDrift', 'driftRange', v => v.toFixed(2) + '°');
-  bindSlider('slSpeed', 'valSpeed', 'driftSpeed', v => v.toFixed(2));
-  bindSlider('slTurb', 'valTurb', 'turbulence', v => v.toFixed(2));
-  bindSlider('slTrail', 'valTrail', 'trailPersistence', v => v.toFixed(2));
-  bindSlider('slDiv', 'valDiv', 'divisions', v => `${v}-TET`, true);
-  bindSlider('slOct', 'valOct', 'octaves', v => v, true);
-  bindSlider('slFM', 'valFM', 'fmDepth', v => v.toFixed(1));
-  bindSlider('slRelease', 'valRelease', 'releaseTime', v => v.toFixed(1) + 's');
+  document.querySelectorAll('#adsrPresets .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#adsrPresets .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const p = ADSR_PRESETS[btn.dataset.preset];
+      Object.assign(cfg.adsr, p);
+      document.getElementById('slAttack').value = p.attack;
+      document.getElementById('valAttack').textContent = p.attack.toFixed(2) + 's';
+      document.getElementById('slRelease').value = p.release;
+      document.getElementById('valRelease').textContent = p.release.toFixed(1) + 's';
+    });
+  });
+
+  document.querySelectorAll('#waveSchemeBar .scheme-btn[data-scheme]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#waveSchemeBar .scheme-btn[data-scheme]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      waveState.colorScheme = btn.dataset.scheme;
+    });
+  });
+  document.getElementById('btnWaveMode').addEventListener('click', e => {
+    waveState.mode = waveState.mode === '3d' ? '2d' : '3d';
+    e.currentTarget.textContent = waveState.mode.toUpperCase();
+  });
+
+  // Slider helper
+  function bindSlider(id, valId, onVal) {
+    const sl = document.getElementById(id), vl = document.getElementById(valId);
+    sl.addEventListener('input', () => onVal(parseFloat(sl.value), vl));
+  }
+  bindSlider('slMorph', 'valMorph', (v, vl) => { setMorphPreset(v); vl.textContent = v.toFixed(2); });
+  bindSlider('slDrift', 'valDrift', (v, vl) => { cfg.driftRange = v; vl.textContent = v.toFixed(2) + '°'; });
+  bindSlider('slSpeed', 'valSpeed', (v, vl) => { cfg.driftSpeed = v; vl.textContent = v.toFixed(2); });
+  bindSlider('slTurb', 'valTurb', (v, vl) => { cfg.turbulence = v; vl.textContent = v.toFixed(2); });
+  bindSlider('slDiv', 'valDiv', (v, vl) => { cfg.divisions = v | 0; vl.textContent = `${cfg.divisions}-TET`; buildSeeds(); });
+  bindSlider('slOct', 'valOct', (v, vl) => { cfg.octaves = v | 0; vl.textContent = cfg.octaves; buildSeeds(); });
+  bindSlider('slWave', 'valWave', (v, vl) => {
+    cfg.waveform = v;
+    const lbl = v < 0.2 ? 'Sine' : v < 0.45 ? 'Tri' : v < 0.75 ? 'Saw' : 'Square';
+    vl.textContent = `${v.toFixed(2)} (${lbl})`;
+    refreshLiveWaveform();
+  });
+  bindSlider('slVoices', 'valVoices', (v, vl) => { cfg.unison.voices = v | 0; vl.textContent = cfg.unison.voices; });
+  bindSlider('slDetune', 'valDetune', (v, vl) => { cfg.unison.detune = v; vl.textContent = `${v | 0} ct`; refreshLiveUnison(); });
+  bindSlider('slBlend', 'valBlend', (v, vl) => { cfg.unison.blend = v; vl.textContent = v.toFixed(2); refreshLiveUnison(); });
+  bindSlider('slReverb', 'valReverb', (v, vl) => {
+    cfg.reverbWet = v; vl.textContent = v.toFixed(2);
+    if (reverbGain && dryGain && audioCtx) {
+      reverbGain.gain.setTargetAtTime(v, audioCtx.currentTime, 0.02);
+      dryGain.gain.setTargetAtTime(1.0 - v * 0.4, audioCtx.currentTime, 0.02);
+    }
+  });
+  bindSlider('slCutoff', 'valCutoff', (v, vl) => { cfg.filter.frequency = v; vl.textContent = `${v | 0} Hz`; refreshLiveFilter(); });
+  bindSlider('slQ', 'valQ', (v, vl) => { cfg.filter.Q = v; vl.textContent = v.toFixed(1); refreshLiveFilter(); });
+  bindSlider('slEnvAmt', 'valEnvAmt', (v, vl) => { cfg.filterEnv.amount = v; vl.textContent = `${v >= 0 ? '+' : ''}${v | 0} Hz`; });
+  bindSlider('slDrive', 'valDrive', (v, vl) => { cfg.filter.drive = v; vl.textContent = v.toFixed(1); refreshLiveDrive(); });
+  bindSlider('slAttack', 'valAttack', (v, vl) => { cfg.adsr.attack = v; vl.textContent = v.toFixed(2) + 's'; });
+  bindSlider('slRelease', 'valRelease', (v, vl) => { cfg.adsr.release = v; vl.textContent = v.toFixed(1) + 's'; });
 
   // ============================================================================
-  // 5. MAIN ANIMATION LOOP (DYNAMIC ALPHA MOIRÉ + POLLEN SWARM)
+  // 12. MAIN 3D SPIRAL TOWER + JAGI PHYLLOTAXIS DOME RENDER LOOP
   // ============================================================================
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.floor(window.innerWidth * dpr);
-    canvas.height = Math.floor(window.innerHeight * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    mainCanvas.width = Math.floor(window.innerWidth * dpr);
+    mainCanvas.height = Math.floor(window.innerHeight * dpr);
+    mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   window.addEventListener('resize', resize);
   buildSeeds();
@@ -501,149 +1952,341 @@
   resize();
 
   let lastTime = performance.now();
-  let phase = 0;
+  let driftPhase = 0;
+  const jagiFftScratch = new Uint8Array(512);
 
   function render(now) {
     const dt = Math.min((now - lastTime) * 0.001, 0.05);
     const elapsed = now * 0.001;
     lastTime = now;
+
     const W = window.innerWidth, H = window.innerHeight;
-    const cx = W * 0.5, cy = H * 0.5;
+    const cx = W * 0.5;
+    const cy = H * 0.45;
 
-    // Phosphor persistence fade
-    ctx.fillStyle = `rgba(4, 1, 10, ${1 - cfg.trailPersistence})`;
-    ctx.fillRect(0, 0, W, H);
+    // 1. Update Jagi 6-Band AGC Audio Processor & OrganicVibe shader state
+    if (mainAnalyser) {
+      mainAnalyser.getByteFrequencyData(jagiFftScratch);
+      updateJagiAudioFeatures(jagiFftScratch);
+    } else {
+      // Gentle idle organic breathing even before first note
+      jagiAudio.sustain[0] = 0.15 + 0.1 * Math.sin(elapsed * 1.1);
+      jagiAudio.sustain[1] = 0.18 + 0.1 * Math.cos(elapsed * 0.9);
+      jagiAudio.superSustain[2] = 0.25;
+    }
+    stepOrganicVibe(dt);
 
+    // 2. Update 3D Spiral Tower camera inertia (from SpiralTowerVisualizer.js)
+    towerCam.rotation += towerCam.velX;
+    towerCam.pitch = Math.max(0.12, Math.min(Math.PI - 0.15, towerCam.pitch + towerCam.velY));
+    if (!towerCam.isDragging) {
+      towerCam.velX *= 0.95;
+      towerCam.velY *= 0.95;
+      if (Math.abs(towerCam.velX) < 0.0018) towerCam.velX = 0.0018 * (towerCam.velX < 0 ? -1 : 1);
+    }
+
+    // 3. Clear background with subtle radial space glow
+    mainCtx.fillStyle = '#030109';
+    mainCtx.fillRect(0, 0, W, H);
+
+    // Collect active seeds (held + releasing within release window)
     const activeSeeds = [];
     for (let i = 0; i < seeds.length; i++) {
       const s = seeds[i];
       if (s.held || s.sustained) {
-        s.glow = Math.min(1.0, s.glow + dt * 7);
+        s.glow = Math.min(1.0, s.glow + dt * 8);
         activeSeeds.push(s);
       } else if (s.glow > 0) {
-        s.glow = Math.max(0, s.glow - dt / Math.max(0.2, cfg.releaseTime));
-        if (s.glow > 0.12) activeSeeds.push(s);
+        s.glow = Math.max(0, s.glow - dt / Math.max(0.18, cfg.adsr.release));
+        if (s.glow > 0.1) activeSeeds.push(s);
       }
     }
 
-    // Dynamic divergence angle drift (accelerated by chord activity!)
-    phase += dt * cfg.driftSpeed * (1 + activeSeeds.length * 0.45);
-    const angleOffset = (Math.sin(phase) * 0.7 + Math.sin(phase * 2.31) * 0.3) * cfg.driftRange;
-    const liveAngleDeg = cfg.goldenAngle + angleOffset;
-    const liveAlpha = liveAngleDeg * Math.PI / 180;
+    // 4. Divergence Angle Drift (α = 137.508° + Δα or locked to N-TET 360°/divisions)
+    driftPhase += dt * cfg.driftSpeed * (1 + activeSeeds.length * 0.35);
+    const angleOffsetDeg = (Math.sin(driftPhase) * 0.7 + Math.sin(driftPhase * 2.31) * 0.3) * cfg.driftRange;
+    const baseAngleDeg = cfg.angleMode === 'golden' ? cfg.goldenAngle : (360 / cfg.divisions);
+    const liveAngleDeg = baseAngleDeg + (cfg.angleMode === 'golden' ? angleOffsetDeg : angleOffsetDeg * 0.15);
+    const liveAlphaRad = (liveAngleDeg * Math.PI) / 180;
 
-    // Modulate active voices slightly with the divergence angle drift
-    if (audioCtx) {
-      const detuneDrift = angleOffset * 18;
-      for (const s of activeSeeds) {
-        if (s.voice) s.voice.carrier.detune.setTargetAtTime(detuneDrift, audioCtx.currentTime, 0.04);
-      }
-    }
-
+    // 5. Project every seed using continuous 2D Voronoi Dome ⇄ 3D Spiral Tower morph
     const total = seeds.length;
-    const maxR = Math.min(W, H) * 0.43;
-    const c = maxR / Math.sqrt(total + 1.5);
+    const maxR = Math.min(W, H) * 0.34;
+    const vogelC = maxR / Math.sqrt(total + 1.5);
+    const towerRadius = maxR * 0.76;
+    const towerHeight = Math.min(W, H) * 0.42;
+    const perspective = 950;
+    const morph = cfg.morph3D;
+    const centerY3D = cy + Math.cos(towerCam.pitch) * (towerHeight * 0.28) * morph;
+
+    const projectContinuous = (noteFloat) => {
+      const r2D = vogelC * Math.sqrt(Math.max(0, noteFloat) + 0.65);
+      // Smoothly blend angle between golden phyllotaxis and N-TET pitch class cylinder
+      const thetaGolden = noteFloat * liveAlphaRad;
+      const thetaNTET = ((noteFloat % cfg.divisions) / cfg.divisions) * Math.PI * 2 - Math.PI / 2;
+      const theta = cfg.angleMode === 'ntet'
+        ? thetaNTET
+        : thetaGolden * (1 - morph * 0.45) + thetaNTET * (morph * 0.45);
+
+      const rotatedTheta = theta + towerCam.rotation;
+
+      // Radius morphs from Vogel sqrt(n) disk (morph=0) to cylindrical towerRadius (morph=1)
+      const rad = r2D * (1 - morph) + towerRadius * morph;
+      // Height morphs from slightly domed phyllotaxis dish to full continuous Z helix (z = noteIndex / divisions)
+      const continuousZ = (noteFloat / cfg.divisions) - (cfg.octaves * 0.5);
+      const domeArch = (1 - (r2D / (maxR + 1)) ** 2) * 35 * (1 - morph);
+      const y3d = -continuousZ * (towerHeight / Math.max(1, cfg.octaves * 0.75)) * morph - domeArch;
+
+      const x = Math.cos(rotatedTheta) * rad;
+      const z = Math.sin(rotatedTheta) * rad;
+
+      // Apply 3D pitch rotation as morph increases
+      const effectivePitch = (Math.PI / 2) * (1 - morph) + towerCam.pitch * morph;
+      const cosP = Math.cos(effectivePitch);
+      const sinP = Math.sin(effectivePitch);
+      const yNew = y3d * sinP - z * cosP;
+      const zNew = y3d * cosP + z * sinP;
+
+      const zFinal = zNew + 780;
+      if (zFinal <= 10) return null;
+      const factor = perspective / (perspective + zFinal * morph);
+      return {
+        px: cx + x * factor,
+        py: centerY3D + yNew * factor,
+        scale: factor,
+        zDepth: zNew,
+        isFront: zNew < 0,
+        theta
+      };
+    };
 
     for (let i = 0; i < total; i++) {
       const s = seeds[i];
-      const r = c * Math.sqrt(s.index + 0.65);
-      const theta = s.index * liveAlpha;
-      s.x = cx + r * Math.cos(theta);
-      s.y = cy + r * Math.sin(theta);
+      const p = projectContinuous(s.index);
+      if (p) {
+        s.px = p.px; s.py = p.py;
+        s.scale = p.scale; s.zDepth = p.zDepth;
+        s.isFront = p.isFront; s.theta2D = p.theta;
+      }
     }
 
-    // 1. Update & draw 2,200 interstitial microtonal pollen particles
+    // 6. Draw Pitch-Class Vertical Struts when in 3D Tower / Hybrid mode (from SpiralTowerVisualizer.js)
+    if (morph > 0.12) {
+      mainCtx.strokeStyle = `rgba(255, 255, 255, ${0.15 * morph})`;
+      mainCtx.lineWidth = 1;
+      for (let d = 0; d < cfg.divisions; d++) {
+        mainCtx.beginPath();
+        for (let o = 0; o <= cfg.octaves; o++) {
+          const p = projectContinuous(d + o * cfg.divisions);
+          if (!p) continue;
+          if (o === 0) mainCtx.moveTo(p.px, p.py);
+          else mainCtx.lineTo(p.px, p.py);
+        }
+        mainCtx.stroke();
+      }
+    }
+
+    // Helper for Front/Back Continuous Helix Passes (from SpiralTowerVisualizer.js)
+    const drawHelixPass = (drawFront) => {
+      if (morph < 0.08) return;
+      const segmentsPerNote = 4;
+      const maxSteps = total * segmentsPerNote;
+      for (let i = 0; i < maxSteps; i++) {
+        const n1 = i / segmentsPerNote;
+        const n2 = (i + 1) / segmentsPerNote;
+        const p1 = projectContinuous(n1);
+        const p2 = projectContinuous(n2);
+        if (!p1 || !p2 || p1.isFront !== drawFront) continue;
+        const hue = (n1 / total) * 360;
+        mainCtx.beginPath();
+        mainCtx.moveTo(p1.px, p1.py);
+        mainCtx.lineTo(p2.px, p2.py);
+        mainCtx.strokeStyle = `hsla(${hue}, 82%, 60%, ${(drawFront ? 0.72 : 0.35) * morph})`;
+        mainCtx.lineWidth = (drawFront ? 2.8 : 1.6) * p1.scale;
+        mainCtx.stroke();
+      }
+    };
+
+    // Back pass of 3D Helix
+    drawHelixPass(false);
+
+    // 7. Draw Parastichy Fibonacci Spiral Arms (5, 8, 13)
+    mainCtx.lineWidth = 0.9;
+    mainCtx.strokeStyle = 'rgba(255, 119, 200, 0.15)';
+    mainCtx.beginPath();
+    for (let i = 0; i + 8 < total; i++) {
+      mainCtx.moveTo(seeds[i].px, seeds[i].py);
+      mainCtx.lineTo(seeds[i + 8].px, seeds[i + 8].py);
+    }
+    for (let i = 0; i + 13 < total; i++) {
+      mainCtx.moveTo(seeds[i].px, seeds[i].py);
+      mainCtx.lineTo(seeds[i + 13].px, seeds[i + 13].py);
+    }
+    mainCtx.stroke();
+
+    // 8. Update & Draw 2,000 Bioluminescent Pollen Particles swirling between active chord vertices
     for (let i = 0; i < POLLEN_COUNT; i++) {
       let px = pollenX[i], py = pollenY[i];
       let vx = pollenVX[i], vy = pollenVY[i];
 
-      // Base golden spiral curl field around center
-      const dxC = px - cx, dyC = py - cy;
+      const dxC = px - cx, dyC = py - centerY3D;
       const distC = Math.hypot(dxC, dyC) || 1;
-      const swirl = 28 * cfg.turbulence;
-      let ax = (-dyC / distC) * swirl + Math.sin(py * 0.025 + elapsed * 1.8) * 35 * cfg.turbulence;
-      let ay = (dxC / distC) * swirl + Math.cos(px * 0.025 - elapsed * 1.8) * 35 * cfg.turbulence;
+      const swirl = 26 * cfg.turbulence;
+      let ax = (-dyC / distC) * swirl + Math.sin(py * 0.022 + elapsed * 1.9) * 32 * cfg.turbulence;
+      let ay = (dxC / distC) * swirl + Math.cos(px * 0.022 - elapsed * 1.9) * 32 * cfg.turbulence;
 
-      // Attract toward active chord seeds & pointer glissando
       for (let a = 0; a < activeSeeds.length; a++) {
         const act = activeSeeds[a];
-        const dx = act.x - px, dy = act.y - py;
+        const dx = act.px - px, dy = act.py - py;
         const d = Math.hypot(dx, dy) || 1;
-        if (d < 240) {
-          const pull = (1 - d / 240) * act.glow * 190;
-          // Tangential orbit + radial pull
-          ax += (dx / d) * pull + (-dy / d) * pull * 0.75;
-          ay += (dy / d) * pull + (dx / d) * pull * 0.75;
+        if (d < 230) {
+          const pull = (1 - d / 230) * act.glow * 195;
+          ax += (dx / d) * pull + (-dy / d) * pull * 0.72;
+          ay += (dy / d) * pull + (dx / d) * pull * 0.72;
           pollenHue[i] += (act.hue - pollenHue[i]) * 0.08;
         }
       }
 
-      if (isPointerGliding) {
-        const dx = pointerX - px, dy = pointerY - py;
-        const d = Math.hypot(dx, dy) || 1;
-        if (d < 220) {
-          const pull = (1 - d / 220) * 240;
-          ax += (dx / d) * pull - (dy / d) * pull * 0.8;
-          ay += (dy / d) * pull + (dx / d) * pull * 0.8;
-        }
+      if (distC > maxR * 1.2) {
+        ax -= (dxC / distC) * 150;
+        ay -= (dyC / distC) * 150;
       }
 
-      // Soft containment boundary
-      if (distC > maxR * 1.08) {
-        ax -= (dxC / distC) * 140;
-        ay -= (dyC / distC) * 140;
-      }
-
-      vx = (vx + ax * dt) * 0.92;
-      vy = (vy + ay * dt) * 0.92;
+      vx = (vx + ax * dt) * 0.91;
+      vy = (vy + ay * dt) * 0.91;
       const nx = px + vx * dt;
       const ny = py + vy * dt;
 
-      ctx.beginPath();
-      ctx.moveTo(px, py);
-      ctx.lineTo(nx, ny);
-      ctx.strokeStyle = `hsla(${pollenHue[i]}, 92%, 66%, 0.58)`;
-      ctx.lineWidth = 1.3;
-      ctx.stroke();
+      mainCtx.beginPath();
+      mainCtx.moveTo(px, py);
+      mainCtx.lineTo(nx, ny);
+      mainCtx.strokeStyle = `hsla(${pollenHue[i]}, 92%, 65%, 0.48)`;
+      mainCtx.lineWidth = 1.25;
+      mainCtx.stroke();
 
       pollenX[i] = nx; pollenY[i] = ny;
       pollenVX[i] = vx; pollenVY[i] = vy;
     }
 
-    // 2. Draw morphing parastichy interference web (n -> n+8, n+13)
-    ctx.lineWidth = 0.85;
-    ctx.strokeStyle = 'rgba(255, 119, 200, 0.14)';
-    ctx.beginPath();
-    for (let i = 0; i + 8 < total; i++) {
-      ctx.moveTo(seeds[i].x, seeds[i].y);
-      ctx.lineTo(seeds[i + 8].x, seeds[i + 8].y);
-    }
-    ctx.stroke();
+    // 9. Draw Glowing 3D Translucent Chord Triangles connecting all active note triplets (from SpiralTowerVisualizer.js)
+    if (activeSeeds.length >= 3) {
+      for (let i = 0; i < activeSeeds.length; i++) {
+        for (let j = i + 1; j < activeSeeds.length; j++) {
+          for (let k = j + 1; k < activeSeeds.length; k++) {
+            const p1 = activeSeeds[i], p2 = activeSeeds[j], p3 = activeSeeds[k];
+            if (Math.abs(p1.px - p3.px) < 0.1 && Math.abs(p1.py - p3.py) < 0.1) continue;
 
-    // 3. Draw glowing note seeds
-    for (let i = 0; i < total; i++) {
-      const s = seeds[i];
-      const rad = 6.5 + s.glow * 9.5;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, rad, 0, Math.PI * 2);
-      ctx.fillStyle = s.glow > 0.08
-        ? `hsla(${s.hue}, 100%, ${62 + s.glow * 25}%, 0.95)`
-        : `hsla(${s.hue}, 75%, 38%, 0.65)`;
-      ctx.fill();
+            mainCtx.beginPath();
+            mainCtx.moveTo(p1.px, p1.py);
+            mainCtx.lineTo(p2.px, p2.py);
+            mainCtx.lineTo(p3.px, p3.py);
+            mainCtx.closePath();
 
-      if (s.keyLabel) {
-        ctx.font = '700 9px Inter, system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = s.glow > 0.1 ? '#14021c' : 'rgba(255, 240, 250, 0.8)';
-        ctx.fillText(s.keyLabel, s.x, s.y + 3);
+            try {
+              const grad = mainCtx.createLinearGradient(p1.px, p1.py, p3.px, p3.py);
+              const avgZ = (p1.zDepth + p2.zDepth + p3.zDepth) / 3;
+              const opacity = (avgZ < 0 ? 0.22 : 0.09) * Math.min(1, (p1.glow + p2.glow + p3.glow) / 2);
+              const highlight = Math.sin(towerCam.rotation + i) * 0.5 + 0.5;
+
+              grad.addColorStop(0, `rgba(180, 235, 255, ${opacity})`);
+              grad.addColorStop(0.5 + highlight * 0.2, `rgba(255, 255, 255, ${opacity * 1.9})`);
+              grad.addColorStop(1, `rgba(255, 119, 200, ${opacity * 0.8})`);
+
+              mainCtx.fillStyle = grad;
+              mainCtx.fill();
+              mainCtx.strokeStyle = `rgba(255, 255, 255, ${opacity * 1.4})`;
+              mainCtx.lineWidth = 0.8;
+              mainCtx.stroke();
+            } catch (e) {}
+          }
+        }
       }
     }
 
+    // 10. Draw Jagi Voronoi Phyllotaxis Cells & 3D Note Nodes (depth-sorted back-to-front)
+    const sortedSeeds = [...seeds].sort((a, b) => b.zDepth - a.zDepth);
+    for (let idx = 0; idx < sortedSeeds.length; idx++) {
+      const s = sortedSeeds[idx];
+      const jagiRgb = evaluateOrganicVibeCell(s.index, s.rNorm, s.theta2D);
+
+      // Voronoi / Phyllotaxis hexagonal petal cell size scales with radius & 2D dome factor
+      const baseCellR = (8.5 + s.rNorm * 8.0 * (1 - morph * 0.55) + s.glow * 9.5) * s.scale;
+
+      if (s.glow > 0.06) {
+        mainCtx.shadowBlur = 22;
+        mainCtx.shadowColor = `hsla(${s.hue}, 95%, 65%, 0.9)`;
+      }
+
+      // Draw organic hexagonal/petal Voronoi cell when in Jagi Dome or Hybrid mode
+      if (morph < 0.88) {
+        const sides = 6;
+        const rot = s.theta2D + organicVibe.ambientPhase * 0.5;
+        mainCtx.beginPath();
+        for (let v = 0; v < sides; v++) {
+          const a = rot + (v / sides) * Math.PI * 2;
+          const rad = baseCellR * (1.05 - morph * 0.35);
+          const vx = s.px + Math.cos(a) * rad;
+          const vy = s.py + Math.sin(a) * rad;
+          if (v === 0) mainCtx.moveTo(vx, vy);
+          else mainCtx.lineTo(vx, vy);
+        }
+        mainCtx.closePath();
+        const alpha = 0.78 + s.glow * 0.22;
+        mainCtx.fillStyle = s.glow > 0.15
+          ? `hsla(${s.hue}, 95%, ${60 + s.glow * 28}%, ${alpha})`
+          : `rgba(${jagiRgb[0]}, ${jagiRgb[1]}, ${jagiRgb[2]}, ${alpha})`;
+        mainCtx.fill();
+        mainCtx.strokeStyle = s.glow > 0.12
+          ? 'rgba(255, 255, 255, 0.85)'
+          : `rgba(${Math.min(255, jagiRgb[0] + 45)}, ${Math.min(255, jagiRgb[1] + 45)}, ${Math.min(255, jagiRgb[2] + 45)}, 0.35)`;
+        mainCtx.lineWidth = 0.9;
+        mainCtx.stroke();
+      } else {
+        // Pure 3D Spiral Tower Orb node
+        mainCtx.beginPath();
+        mainCtx.arc(s.px, s.py, (6 + s.glow * 5) * s.scale, 0, Math.PI * 2);
+        mainCtx.fillStyle = s.glow > 0.1
+          ? `hsla(${s.hue}, 95%, 68%, 0.96)`
+          : `rgba(${jagiRgb[0]}, ${jagiRgb[1]}, ${jagiRgb[2]}, 0.88)`;
+        mainCtx.fill();
+      }
+
+      // Inner bright core on active notes (from SpiralTowerVisualizer.js)
+      if (s.glow > 0.08) {
+        mainCtx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        mainCtx.beginPath();
+        mainCtx.arc(s.px, s.py, 2.8 * s.scale, 0, Math.PI * 2);
+        mainCtx.fill();
+      }
+      mainCtx.shadowBlur = 0;
+
+      // QWERTY Key Label
+      if (s.keyLabel) {
+        mainCtx.font = `700 ${Math.max(8, Math.round(9.5 * s.scale))}px "JetBrains Mono", Inter, sans-serif`;
+        mainCtx.textAlign = 'center';
+        mainCtx.fillStyle = s.glow > 0.15 ? '#09010f' : 'rgba(255, 245, 252, 0.88)';
+        mainCtx.fillText(s.keyLabel, s.px, s.py + 3 * s.scale);
+      }
+    }
+
+    // Front pass of 3D Helix
+    drawHelixPass(true);
+
+    // 11. Detect N-TET Chord & Update Top Badges + Docked Visualizers
+    const detectedChord = detectNTETChord(activeSeeds, cfg.divisions);
+    document.getElementById('chordBadge').textContent = detectedChord ? `CHORD: ${detectedChord}` : 'CHORD: —';
     document.getElementById('statusLine').textContent =
-      `Live α = ${liveAngleDeg.toFixed(3)}° · Active Voices: ${activeSeeds.length + (isPointerGliding ? 1 : 0)} · Drag canvas for microtonal glissando`;
+      `Live α = ${liveAngleDeg.toFixed(3)}° · 3D Morph = ${cfg.morph3D.toFixed(2)} · Unison = ${cfg.unison.voices}x · Active Voices = ${activeSeeds.length + (isGlissandoActive ? 1 : 0)}`;
+
+    if (!document.getElementById('dockHud').classList.contains('hidden')) {
+      renderWaveView();
+      renderStereoMonitor(now);
+      renderPitchClassRing(activeSeeds, detectedChord);
+    }
 
     requestAnimationFrame(render);
   }
+
   requestAnimationFrame(render);
 })();
 </script>
