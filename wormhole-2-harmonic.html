@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Wormhole v2 — Harmonic Drift (Medium Entropy · 65,536 GPU FBO Trails)</title>
+<title>Galaxy Piano</title>
 <style>
   :root {
     --panel: rgba(5, 16, 31, 0.84);
@@ -35,39 +35,17 @@
     display: flex; justify-content: space-between; align-items: flex-start;
     pointer-events: none; gap: 12px;
   }
-  .title-card {
-    pointer-events: auto;
-    background: var(--panel); border: 1px solid var(--border);
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border-radius: 12px; padding: 10px 14px;
-    display: flex; flex-direction: column; gap: 4px;
-    box-shadow: 0 10px 34px rgba(0, 0, 0, 0.55);
-    max-width: 540px;
+  .site-title {
+    font-size: 16px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.9);
+    text-shadow:
+      -1px 0 8px rgba(255, 110, 146, 0.35),
+       1px 0 8px rgba(112, 198, 255, 0.42),
+       0 2px 14px rgba(0, 0, 0, 0.85);
+    padding: 4px 2px;
+    pointer-events: none;
   }
-  .title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .pill {
-    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
-    padding: 2px 8px; border-radius: 999px;
-    background: rgba(127, 196, 240, 0.16); color: var(--waist);
-    border: 1px solid rgba(169, 236, 255, 0.4);
-  }
-  .pill.coral {
-    background: rgba(255, 154, 138, 0.16); color: var(--coral);
-    border-color: rgba(255, 154, 138, 0.45);
-  }
-  .title-card h1 { font-size: 14px; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
-  .title-card p { font-size: 11px; color: var(--muted); line-height: 1.35; }
-  .status-line {
-    font-size: 11px; color: var(--waist);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    margin-top: 2px;
-  }
-  .probe-bar {
-    display: flex; gap: 10px; flex-wrap: wrap;
-    font-size: 10px; font-family: ui-monospace, SFMono-Regular, monospace;
-    color: var(--muted); margin-top: 2px;
-  }
-  .probe-bar b { color: var(--particle); font-weight: 600; }
 
   .settings-wrap {
     pointer-events: auto;
@@ -118,60 +96,255 @@
   .chk-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text); }
   .chk-row input { accent-color: var(--waist); cursor: pointer; }
 
+  /* ============================================================================
+     FLOATING FRAMELESS CHROMATIC-GARGANTUA PIANO KEYBOARD
+     ============================================================================ */
   .kbd-dock {
-    position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
-    z-index: 20; background: var(--panel); border: 1px solid var(--border);
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    border-radius: 12px; padding: 8px 12px;
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 20;
+    background: transparent; border: none; box-shadow: none;
+    padding: 0;
     display: flex; flex-direction: column; gap: 6px; align-items: center;
-    box-shadow: 0 10px 36px rgba(0, 0, 0, 0.6); max-width: 96vw;
+    width: min(840px, 92vw);
+    pointer-events: none;
   }
   .kbd-meta {
     width: 100%; display: flex; justify-content: space-between; align-items: center;
-    font-size: 11px; color: var(--muted); gap: 16px; flex-wrap: wrap;
+    font-size: 10px; letter-spacing: 0.04em;
+    color: rgba(191, 224, 255, 0.56);
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.92);
+    padding: 0 4px;
+    pointer-events: none;
   }
-  .kbd-keys { display: flex; gap: 3px; align-items: flex-end; overflow-x: auto; max-width: 92vw; padding-bottom: 2px; }
-  .key-cap {
-    min-width: 31px; height: 46px; border-radius: 6px;
-    border: 1px solid rgba(127, 196, 240, 0.25); background: rgba(10, 36, 64, 0.78);
-    display: flex; flex-direction: column; justify-content: space-between; align-items: center;
-    padding: 4px 2px; cursor: pointer; transition: all 0.08s ease;
+  .kbd-meta b { color: rgba(255, 255, 255, 0.85); font-weight: 600; }
+  .kbd-meta .sustain-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em;
+    padding: 1px 6px; border-radius: 999px;
+    color: rgba(191, 224, 255, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(2, 4, 9, 0.45);
+    transition: all 0.14s ease;
   }
-  .key-cap.black {
-    background: rgba(4, 16, 31, 0.94); height: 39px;
-    border-color: rgba(255, 154, 138, 0.32);
+  .kbd-meta .sustain-pill.on {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.75);
+    background: rgba(16, 22, 38, 0.72);
+    box-shadow:
+      -2px 0 8px rgba(255, 86, 130, 0.55),
+       2px 0 8px rgba(105, 198, 255, 0.65),
+       0 0 10px rgba(255, 255, 255, 0.35);
   }
-  .key-cap.active {
-    background: rgba(169, 236, 255, 0.28); border-color: var(--waist);
-    box-shadow: 0 0 16px rgba(169, 236, 255, 0.65); transform: translateY(2px);
+
+  .kbd-keys {
+    position: relative;
+    width: 100%;
+    height: 86px;
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    pointer-events: auto;
+    touch-action: none;
+    filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.75));
   }
-  .key-cap.active.down-hole {
-    background: rgba(255, 154, 138, 0.32); border-color: var(--coral);
-    box-shadow: 0 0 16px rgba(255, 154, 138, 0.65);
+
+  .p-key {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 0 2px 5px;
+    gap: 1px;
+    cursor: pointer;
+    overflow: hidden;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition:
+      transform 0.06s cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-color 0.12s ease,
+      box-shadow 0.12s ease,
+      background 0.12s ease;
   }
-  .key-char { font-size: 11px; font-weight: 700; color: #fff; text-transform: uppercase; }
-  .key-note { font-size: 9px; color: var(--muted); font-family: ui-monospace, monospace; }
+
+  /* Iridescent prism rim overlay (thin 1px chromatic dispersion halo) */
+  .p-key::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      135deg,
+      rgba(255, 92, 138, 0.85),
+      rgba(255, 214, 112, 0.72),
+      rgba(126, 255, 216, 0.78),
+      rgba(116, 196, 255, 0.92),
+      rgba(196, 134, 255, 0.82),
+      rgba(255, 255, 255, 0.95)
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.14s ease;
+    z-index: 4;
+  }
+
+  /* Obsidian White Keys */
+  .p-key.white {
+    flex: 1 1 0;
+    height: 100%;
+    border-radius: 2px 2px 6px 6px;
+    background: linear-gradient(
+      180deg,
+      rgba(8, 10, 18, 0.72) 0%,
+      rgba(3, 4, 9, 0.82) 55%,
+      rgba(10, 12, 22, 0.78) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-top-color: rgba(255, 255, 255, 0.22);
+    z-index: 1;
+  }
+  .p-key.white.is-root::after {
+    content: "";
+    position: absolute;
+    bottom: 2px; left: 28%; right: 28%; height: 1.5px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, rgba(255, 154, 138, 0.55), rgba(255, 255, 255, 0.7), rgba(143, 184, 255, 0.65));
+    pointer-events: none;
+  }
+
+  /* Pure Obsidian Black Keys */
+  .p-key.black {
+    position: absolute;
+    top: 0;
+    height: 54px;
+    border-radius: 1px 1px 5px 5px;
+    background: linear-gradient(
+      180deg,
+      rgba(0, 0, 2, 0.96) 0%,
+      rgba(4, 5, 11, 0.95) 72%,
+      rgba(16, 18, 28, 0.96) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-top-color: rgba(255, 255, 255, 0.3);
+    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.82), inset 0 -2px 4px rgba(255, 255, 255, 0.06);
+    padding-bottom: 4px;
+    z-index: 3;
+  }
+
+  /* Hover: Chromatic Gargantua prism edge */
+  .p-key:hover {
+    border-color: rgba(255, 255, 255, 0.65);
+    box-shadow:
+      inset 0 0 10px rgba(255, 255, 255, 0.12),
+      -1.5px 0 8px rgba(255, 86, 134, 0.45),
+       1.5px 0 8px rgba(96, 198, 255, 0.48),
+       0 0 12px rgba(255, 255, 255, 0.22);
+  }
+  .p-key:hover::before { opacity: 0.72; }
+
+  /* Subtle Vertical Y-Velocity Beam */
+  .p-key .vel-beam {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 0%;
+    pointer-events: none;
+    opacity: 0;
+    transition: height 0.06s ease-out, opacity 0.14s ease;
+    background: linear-gradient(
+      0deg,
+      rgba(143, 184, 255, 0.34) 0%,
+      rgba(169, 236, 255, 0.16) 72%,
+      rgba(255, 255, 255, 0.55) 100%
+    );
+    z-index: 1;
+  }
+  .p-key.down-hole .vel-beam {
+    background: linear-gradient(
+      0deg,
+      rgba(255, 154, 138, 0.36) 0%,
+      rgba(255, 196, 140, 0.16) 72%,
+      rgba(255, 255, 255, 0.58) 100%
+    );
+  }
+  .p-key.active .vel-beam { opacity: 1; }
+  .p-key.sustained:not(.active) .vel-beam { opacity: 0.48; }
+
+  /* Active (+1 Periwinkle/Blue Polarity — White-hot core + spectral blue/cyan dispersion) */
+  .p-key.active {
+    transform: translateY(2px);
+    background: linear-gradient(
+      180deg,
+      rgba(12, 18, 34, 0.88) 0%,
+      rgba(6, 10, 22, 0.92) 100%
+    );
+    border-color: rgba(255, 255, 255, 0.95);
+    box-shadow:
+      inset 0 0 14px rgba(169, 236, 255, 0.38),
+      -2px 0 11px rgba(176, 118, 255, 0.62),
+       2px 0 13px rgba(108, 214, 255, 0.85),
+       0 0 18px rgba(143, 184, 255, 0.72),
+       0 0 5px rgba(255, 255, 255, 0.92);
+  }
+  .p-key.active::before { opacity: 1; }
+
+  /* Active (-1 Coral Polarity — White-hot core + spectral coral/amber/magenta dispersion) */
+  .p-key.active.down-hole {
+    background: linear-gradient(
+      180deg,
+      rgba(28, 12, 18, 0.88) 0%,
+      rgba(14, 6, 10, 0.92) 100%
+    );
+    border-color: rgba(255, 248, 244, 0.96);
+    box-shadow:
+      inset 0 0 14px rgba(255, 168, 148, 0.42),
+      -2px 0 13px rgba(255, 112, 102, 0.85),
+       2px 0 11px rgba(255, 210, 118, 0.65),
+       0 0 18px rgba(255, 154, 138, 0.76),
+       0 0 5px rgba(255, 255, 255, 0.92);
+  }
+  .p-key.active.down-hole::before {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 92, 112, 0.95),
+      rgba(255, 188, 116, 0.9),
+      rgba(255, 255, 255, 0.98),
+      rgba(255, 118, 192, 0.85),
+      rgba(156, 174, 255, 0.65)
+    );
+    opacity: 1;
+  }
+
+  /* Sustained (Pedal held, finger lifted) */
+  .p-key.sustained:not(.active) {
+    border-color: rgba(226, 244, 255, 0.78);
+    box-shadow:
+      inset 0 0 10px rgba(143, 184, 255, 0.24),
+      -1.5px 0 9px rgba(180, 124, 255, 0.45),
+       1.5px 0 10px rgba(124, 212, 255, 0.6),
+       0 0 12px rgba(143, 184, 255, 0.42);
+  }
+  .p-key.sustained:not(.active)::before { opacity: 0.78; }
+  .p-key.sustained.down-hole:not(.active) {
+    border-color: rgba(255, 214, 204, 0.82);
+    box-shadow:
+      inset 0 0 10px rgba(255, 154, 138, 0.26),
+      -1.5px 0 10px rgba(255, 122, 108, 0.62),
+       1.5px 0 9px rgba(255, 204, 122, 0.46),
+       0 0 12px rgba(255, 154, 138, 0.45);
+  }
 </style>
 </head>
 <body>
 <canvas id="glCanvas"></canvas>
 
 <div class="hud-top">
-  <div class="title-card">
-    <div class="title-row">
-      <span class="pill">Wormhole v2 · 65,536 GPU FBO Particles</span>
-      <span class="pill coral">Medium Entropy · Harmonic Drift</span>
-      <h1>Harmonic Drift</h1>
-    </div>
-    <p>10 Bipolar Wormholes (5 <span style="color:#ff9a8a">Coral −1</span> · 5 <span style="color:#8fb8ff">Periwinkle +1</span>) · Consonant intervals gravitate &amp; braid 15-slice GPU history trails across dual sheets</p>
-    <div class="status-line" id="statusLine">Play a triad or 5th (e.g. A + D + G) to gravitate wormholes &amp; braid coral/blue streams</div>
-    <div class="probe-bar">
-      <span>Speed: <b id="prSpeed">0.00</b></span>
-      <span>Curl: <b id="prCurl">0.00</b></span>
-      <span>Density: <b id="prDensity">0.00</b></span>
-      <span>Resonator: <b id="prRes">800 Hz</b></span>
-    </div>
-  </div>
+  <h1 class="site-title">Galaxy Piano</h1>
 
   <div class="settings-wrap">
     <div class="top-btns">
@@ -244,10 +417,10 @@
   </div>
 </div>
 
-<div class="kbd-dock">
+<div class="kbd-dock" id="kbdDock">
   <div class="kbd-meta">
-    <span id="kbdHint">Layout: <b>Piano Chromatic</b> · Hold consonant chords (A+D+G or A+E+H) · Space = Sustain Pedal · Drag to Orbit</span>
-    <span id="activeNotesReadout">65,536 Particles × 15 Trail Slices</span>
+    <span id="kbdHint"><b>C3–C5</b> · Piano Chromatic · Z/X Octave · Drag Gliss</span>
+    <span class="sustain-pill" id="sustainPill">Space · Sustain</span>
   </div>
   <div class="kbd-keys" id="kbdContainer"></div>
 </div>
@@ -1233,10 +1406,6 @@
     const density = clamp01(1 - nearestDist(px, pz) / (field.reach * 0.5));
 
     const resFreq = mapFreq(vy, vectorRanges.resonanceFrequency);
-    document.getElementById('prSpeed').textContent = speed.toFixed(2);
-    document.getElementById('prCurl').textContent = curl.toFixed(2);
-    document.getElementById('prDensity').textContent = density.toFixed(2);
-    document.getElementById('prRes').textContent = `${Math.round(resFreq)} Hz`;
 
     if (!audioNodes || !audioCtx) return;
     const now = audioCtx.currentTime;
@@ -1566,55 +1735,156 @@
     }
   }
 
+  const kbdDock = document.getElementById('kbdDock');
   const kbdContainer = document.getElementById('kbdContainer');
+  const kbdHintEl = document.getElementById('kbdHint');
+  const sustainPillEl = document.getElementById('sustainPill');
+
+  // Authentic black-key micro-offsets relative to the white-key seam
+  const BLACK_SEAM_NUDGE = { 1: -0.06, 3: 0.06, 6: -0.07, 8: 0.0, 10: 0.07 };
+  const keyVelocities = new Map();
+
+  function getActiveKeyMap() {
+    const map = new Map();
+    if (uiState.layout === 'piano') {
+      PIANO_QWERTY.forEach(({ key, offset }) => map.set(offset, key));
+    } else {
+      SPIRAL_LOWER_KEYS.slice(0, 12).forEach((k, i) => map.set(i, k));
+      SPIRAL_UPPER_KEYS.slice(0, 12).forEach((k, i) => map.set(12 + i, k));
+    }
+    return map;
+  }
+
+  function updateKbdHint() {
+    const baseOct = uiState.baseOctave;
+    const rangeStr = `C${baseOct}–C${baseOct + 2}`;
+    kbdHintEl.innerHTML = uiState.layout === 'piano'
+      ? `<b>${rangeStr}</b> · Piano Chromatic · Z/X Octave · Drag Gliss`
+      : `<b>${rangeStr}</b> · Spiral 2-Tier · Z–/ &amp; Q–= · Drag Gliss`;
+  }
+
+  function computeKeyVelocity(el, clientY) {
+    const rect = el.getBoundingClientRect();
+    if (!rect.height) return 0.85;
+    const t = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+    return 0.30 + 0.70 * t;
+  }
+
+  // Pointer Drag Glissando & Vertical Y-Velocity
+  let glissandoPointerId = null;
+  let glissandoOffset = null;
+
+  function triggerGlissandoKey(keyEl, clientY) {
+    if (!keyEl) return;
+    const offset = Number(keyEl.dataset.offset);
+    const vel = computeKeyVelocity(keyEl, clientY);
+    if (offset === glissandoOffset) {
+      keyVelocities.set(offset, vel);
+      const beam = keyEl.querySelector('.vel-beam');
+      if (beam) beam.style.height = `${Math.round(vel * 100)}%`;
+      return;
+    }
+    if (glissandoOffset !== null) noteOff(glissandoOffset);
+    glissandoOffset = offset;
+    keyVelocities.set(offset, vel);
+    noteOn(offset, 'mouse_gliss');
+  }
+
+  function endGlissando() {
+    if (glissandoOffset !== null) {
+      noteOff(glissandoOffset);
+      glissandoOffset = null;
+    }
+    glissandoPointerId = null;
+  }
+
+  kbdDock.addEventListener('pointerdown', e => e.stopPropagation());
+  kbdContainer.addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    const keyEl = e.target.closest('.p-key');
+    if (!keyEl) return;
+    e.preventDefault();
+    glissandoPointerId = e.pointerId;
+    triggerGlissandoKey(keyEl, e.clientY);
+  });
+  window.addEventListener('pointermove', e => {
+    if (glissandoPointerId === null || e.pointerId !== glissandoPointerId) return;
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    const keyEl = hit ? hit.closest('.p-key') : null;
+    if (keyEl && kbdContainer.contains(keyEl)) {
+      triggerGlissandoKey(keyEl, e.clientY);
+    }
+  });
+  window.addEventListener('pointerup', e => {
+    if (glissandoPointerId !== null && e.pointerId === glissandoPointerId) endGlissando();
+  });
+  window.addEventListener('pointercancel', e => {
+    if (glissandoPointerId !== null && e.pointerId === glissandoPointerId) endGlissando();
+  });
+
   function renderKeyboardDock() {
     kbdContainer.innerHTML = '';
-    const keys = uiState.layout === 'piano'
-      ? PIANO_QWERTY
-      : [
-          ...SPIRAL_LOWER_KEYS.slice(0, 12).map((k, i) => ({ key: k, offset: i })),
-          ...SPIRAL_UPPER_KEYS.slice(0, 12).map((k, i) => ({ key: k, offset: 12 + i }))
-        ];
-    keys.forEach(({ key, offset }) => {
-      const midi = (uiState.baseOctave + 1) * 12 + offset;
-      const semitone = ((offset % 12) + 12) % 12;
+    const keyMap = getActiveKeyMap();
+    const totalSemitones = 25; // 2 full octaves: C..C (15 white + 10 black)
+    const whiteCount = 15;
+    const whiteStepPct = 100 / whiteCount;
+    const blackWidthPct = whiteStepPct * 0.62;
+    const baseOct = uiState.baseOctave;
+
+    updateKbdHint();
+
+    let whiteIdx = 0;
+    const blackEls = [];
+
+    for (let offset = 0; offset < totalSemitones; offset++) {
+      const midi = (baseOct + 1) * 12 + offset;
+      const semitone = offset % 12;
       const isBlack = BLACK_SEMITONES.has(semitone);
-      const noteName = NOTE_NAMES[semitone] + (Math.floor(midi / 12) - 1);
+      const octNum = Math.floor(midi / 12) - 1;
+      const noteName = NOTE_NAMES[semitone] + octNum;
+      const qKey = keyMap.get(offset);
+
       const el = document.createElement('div');
-      el.className = 'key-cap' + (isBlack ? ' black' : '');
+      el.className = 'p-key ' + (isBlack ? 'black' : 'white') + (semitone === 0 ? ' is-root' : '');
       el.dataset.offset = offset;
-      el.innerHTML = `<span class="key-char">${key}</span><span class="key-note">${noteName}</span>`;
-      el.addEventListener('pointerdown', e => { e.stopPropagation(); noteOn(offset, 'mouse_' + offset); });
-      el.addEventListener('pointerup', e => { e.stopPropagation(); noteOff(offset); });
-      el.addEventListener('pointerleave', () => {
-        const hIdx = offsetToHoleIndex.get(offset);
-        if (hIdx !== undefined && holes[hIdx].held) noteOff(offset);
-      });
-      kbdContainer.appendChild(el);
-    });
+      el.dataset.note = noteName;
+      if (qKey) el.dataset.key = qKey;
+      el.innerHTML = `<span class="vel-beam"></span>`;
+
+      if (isBlack) {
+        const nudge = BLACK_SEAM_NUDGE[semitone] || 0;
+        const leftPct = (whiteIdx + nudge) * whiteStepPct - blackWidthPct / 2;
+        el.style.left = `calc(${leftPct.toFixed(3)}% + 1px)`;
+        el.style.width = `calc(${blackWidthPct.toFixed(3)}% - 2px)`;
+        blackEls.push(el);
+      } else {
+        kbdContainer.appendChild(el);
+        whiteIdx++;
+      }
+    }
+    blackEls.forEach(el => kbdContainer.appendChild(el));
     updateKeyboardUI();
   }
 
   function updateKeyboardUI() {
-    const caps = kbdContainer.querySelectorAll('.key-cap');
-    const activeLabels = [];
-    for (const h of holes) {
-      if (h.held || h.sustained) {
-        const tag = h.direction < 0 ? '↓Coral' : '↑Blue';
-        activeLabels.push(`${h.noteName}(#${h.index + 1} ${tag})`);
-      }
-    }
-    caps.forEach(cap => {
-      const off = Number(cap.dataset.offset);
+    const keys = kbdContainer.querySelectorAll('.p-key');
+    keys.forEach(keyEl => {
+      const off = Number(keyEl.dataset.offset);
       const hIdx = offsetToHoleIndex.get(off);
       const h = hIdx !== undefined ? holes[hIdx] : null;
-      const isActive = Boolean(h && (h.held || h.sustained));
-      cap.classList.toggle('active', isActive);
-      cap.classList.toggle('down-hole', Boolean(isActive && h.direction < 0));
+      const isHeld = Boolean(h && h.held);
+      const isSustained = Boolean(h && h.sustained);
+      const isDown = Boolean((isHeld || isSustained) && h.direction < 0);
+      keyEl.classList.toggle('active', isHeld);
+      keyEl.classList.toggle('sustained', isSustained);
+      keyEl.classList.toggle('down-hole', isDown);
+      const beam = keyEl.querySelector('.vel-beam');
+      if (beam) {
+        const vel = keyVelocities.get(off) ?? 0.82;
+        beam.style.height = (isHeld || isSustained) ? `${Math.round(vel * 100)}%` : '0%';
+      }
     });
-    document.getElementById('statusLine').textContent = activeLabels.length
-      ? `Resonating Wormholes: ${activeLabels.join(' ⇄ ')}`
-      : 'Play a triad or 5th (e.g. A + D + G) to gravitate wormholes & braid coral/blue streams';
+    if (sustainPillEl) sustainPillEl.classList.toggle('on', uiState.sustainPedal);
   }
 
   window.addEventListener('keydown', e => {
@@ -1622,6 +1892,7 @@
     if (e.code === 'Space') {
       e.preventDefault();
       uiState.sustainPedal = true;
+      updateKeyboardUI();
       return;
     }
     const k = e.key.toLowerCase();
@@ -1635,6 +1906,7 @@
     const off = resolveKeyOffset(k);
     if (off !== undefined) {
       e.preventDefault();
+      keyVelocities.set(off, 0.85);
       noteOn(off, e.code);
     }
   });
@@ -1661,6 +1933,7 @@
   });
 
   window.addEventListener('blur', () => {
+    endGlissando();
     uiState.sustainPedal = false;
     activeKeyToOffset.clear();
     for (const h of holes) {
@@ -1679,8 +1952,12 @@
           const [cmd, note, vel] = msg.data;
           const baseMidi = (uiState.baseOctave + 1) * 12;
           const offset = note - baseMidi;
-          if ((cmd & 0xf0) === 0x90 && vel > 0) noteOn(offset, 'midi_' + note);
-          else if ((cmd & 0xf0) === 0x80 || ((cmd & 0xf0) === 0x90 && vel === 0)) noteOff(offset);
+          if ((cmd & 0xf0) === 0x90 && vel > 0) {
+            keyVelocities.set(offset, Math.max(0.2, vel / 127));
+            noteOn(offset, 'midi_' + note);
+          } else if ((cmd & 0xf0) === 0x80 || ((cmd & 0xf0) === 0x90 && vel === 0)) {
+            noteOff(offset);
+          }
         };
       }
     }).catch(() => {});
@@ -1701,9 +1978,6 @@
       document.querySelectorAll('#layoutToggle .seg-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       uiState.layout = btn.dataset.layout;
-      document.getElementById('kbdHint').innerHTML = uiState.layout === 'piano'
-        ? 'Layout: <b>Piano Chromatic</b> · Hold consonant chords (A+D+G or A+E+H) · Space = Sustain Pedal · Drag to Orbit'
-        : 'Layout: <b>Spiral 2-Tier</b> · Lower row Z–/ &amp; A–\' · Upper row Q–] &amp; 1–= · Space = Sustain Pedal';
       renderKeyboardDock();
     });
   });
